@@ -2,8 +2,6 @@ import React, { useState, useEffect } from 'react';
 import confetti from 'canvas-confetti';
 import { 
   Terminal, 
-  Shield, 
-  Award, 
   RefreshCw, 
   User, 
   LogOut, 
@@ -13,15 +11,13 @@ import {
   Unlock,
   ChevronDown,
   Sparkles,
-  HelpCircle,
-  FileCheck
+  HelpCircle
 } from 'lucide-react';
 import SidebarTasks from './components/SidebarTasks';
 import TerminalView from './components/TerminalView';
 import CheatSheet from './components/CheatSheet';
 import AuthModal from './components/AuthModal';
 import OnboardingTutorial from './components/OnboardingTutorial';
-import CertificateModal from './components/CertificateModal';
 import { distros, generateDistroStages } from './data/distroData';
 import { cheatSheetData } from './data/trainerData';
 import { themes } from './data/themes';
@@ -57,7 +53,6 @@ export default function App() {
   const [history, setHistory] = useState([]);
   const [inputVal, setInputVal] = useState('');
   const [showCelebrationModal, setShowCelebrationModal] = useState(false);
-  const [showCertificate, setShowCertificate] = useState(false);
   const [showTutorial, setShowTutorial] = useState(false);
   const [mobileTab, setMobileTab] = useState('terminal');
   const [showDistroMenu, setShowDistroMenu] = useState(false);
@@ -248,16 +243,6 @@ export default function App() {
         />
       )}
 
-      {showCertificate && (
-        <CertificateModal
-          userName={currentUser?.name || "Linux Mutaxassisi"}
-          distroName={currentDistro.name}
-          distroIcon={currentDistro.icon}
-          onClose={() => setShowCertificate(false)}
-          theme={theme}
-        />
-      )}
-
       {/* Top Header */}
       <header className={`h-12 border-b ${theme.border} ${theme.bgHeader} px-3 sm:px-4 flex items-center justify-between z-20 flex-shrink-0`}>
         <div className="flex items-center gap-2 sm:gap-4">
@@ -353,18 +338,6 @@ export default function App() {
 
         {/* Right actions */}
         <div className="flex items-center gap-2 text-xs">
-          {/* Certificate Badge if Finished */}
-          {isDistroFinished && (
-            <button
-              onClick={() => setShowCertificate(true)}
-              className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/50 text-amber-300 font-bold transition-all animate-bounce shadow-sm"
-              title="Rasmiy Sertifikatni ko'rish va yuklab olish"
-            >
-              <Award className="w-3.5 h-3.5 text-amber-400" />
-              <span className="hidden sm:inline">Sertifikat</span>
-            </button>
-          )}
-
           {/* Guide Tutorial */}
           <button
             onClick={() => setShowTutorial(true)}
@@ -492,17 +465,13 @@ export default function App() {
               Siz ushbu distributiv bo'yicha barcha 45 ta topshiriqni 100% muvaffaqiyatli yakunladingiz! Barcha keyingi Linux distrolari blokdan ochildi va rasmiy Sertifikatingiz tayyorlandi!
             </p>
 
-            <div className="flex flex-col sm:flex-row gap-2.5">
+            <div className="flex gap-2.5">
               <button
-                onClick={() => {
-                  setShowCelebrationModal(false);
-                  setShowCertificate(true);
-                }}
-                className="flex-1 py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-md transition-all"
+                onClick={() => setShowCelebrationModal(false)}
+                className={`flex-1 py-2.5 px-4 rounded-xl ${theme.bgSidebar} text-xs font-semibold border ${theme.border}`}
               >
-                <Award className="w-4 h-4" /> Sertifikatni Olish
+                Yopish
               </button>
-
               <button
                 onClick={() => {
                   setShowCelebrationModal(false);
@@ -510,7 +479,7 @@ export default function App() {
                 }}
                 className={`flex-1 py-2.5 px-4 rounded-xl ${theme.accentBg} text-xs font-bold transition-all shadow-md`}
               >
-                Keyingi Distro 🚀
+                Keyingi Distroni Tanlash 🚀
               </button>
             </div>
           </div>
