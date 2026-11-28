@@ -11,7 +11,8 @@ import {
   Unlock,
   ChevronDown,
   Sparkles,
-  HelpCircle
+  HelpCircle,
+  Snowflake
 } from 'lucide-react';
 import SidebarTasks from './components/SidebarTasks';
 import TerminalView from './components/TerminalView';
@@ -19,6 +20,7 @@ import CheatSheet from './components/CheatSheet';
 import AuthModal from './components/AuthModal';
 import OnboardingTutorial from './components/OnboardingTutorial';
 import ScorpionCursor from './components/ScorpionCursor';
+import SnowEffect from './components/SnowEffect';
 import { distros, generateDistroStages } from './data/distroData';
 import { cheatSheetData } from './data/trainerData';
 import { themes } from './data/themes';
@@ -66,6 +68,14 @@ export default function App() {
       return true;
     }
   });
+  const [showSnow, setShowSnow] = useState(() => {
+    try {
+      const saved = localStorage.getItem('bash_trainer_snow');
+      return saved === null ? true : saved === 'true';
+    } catch {
+      return true;
+    }
+  });
   const [mukadeBonusGrowth, setMukadeBonusGrowth] = useState(0);
   const [mukadePulse, setMukadePulse] = useState(null);
 
@@ -73,6 +83,13 @@ export default function App() {
     setShowScorpionCursor(nextVal);
     try {
       localStorage.setItem('bash_trainer_scorpion_cursor', String(nextVal));
+    } catch {}
+  };
+
+  const updateSnow = (nextVal) => {
+    setShowSnow(nextVal);
+    try {
+      localStorage.setItem('bash_trainer_snow', String(nextVal));
     } catch {}
   };
 
@@ -131,6 +148,16 @@ export default function App() {
     const currentPathBefore = fs.getDisplayPath();
     const result = fs.execute(commandText);
     let outputText = result.output;
+
+    if (result.snowAction) {
+      if (result.snowAction === 'status') {
+        outputText = `Qor yog'ishi hozir: ${showSnow ? "yoqilgan (ON)" : "o'chirilgan (OFF)"}. Pastda yig'ilgan qorni kursor bilan supurib tashlashingiz mumkin!`;
+      } else {
+        const nextVal = result.snowAction === 'on' ? true : result.snowAction === 'off' ? false : !showSnow;
+        updateSnow(nextVal);
+        outputText = `Qor yog'ishi ${nextVal ? "yoqildi! Pastda yig'ilgan qorni kursor bilan supuring." : "o'chirildi!"} (qor on | qor off)`;
+      }
+    }
 
     if (result.scorpionAction) {
       if (result.scorpionAction === 'status') {
@@ -271,6 +298,7 @@ export default function App() {
 
   return (
     <div className={`flex flex-col h-screen w-screen ${theme.bg} ${theme.textMain} font-mono select-none overflow-hidden transition-colors duration-300`}>
+      <SnowEffect enabled={showSnow} themeId={currentThemeId} />
       <ScorpionCursor
         enabled={showScorpionCursor}
         themeId={currentThemeId}
@@ -391,6 +419,20 @@ export default function App() {
 
         {/* Right actions */}
         <div className="flex items-center gap-2 text-xs">
+          {/* Snow Toggle */}
+          <button
+            onClick={() => updateSnow(!showSnow)}
+            title={showSnow ? "Qor yog'ishini o'chirish (yoki terminalda: qor off) — Yig'ilgan qorni kursor bilan supurib tashlang!" : "Qor yog'ishini yoqish (yoki terminalda: qor on)"}
+            className={`flex items-center gap-1 px-2 py-1 rounded-lg border text-xs transition-all ${
+              showSnow
+                ? `${theme.accentBorder} ${theme.bgCard} ${theme.accent} font-bold shadow-sm`
+                : `${theme.border} ${theme.bgCard} ${theme.textDim} opacity-75 hover:opacity-100`
+            }`}
+          >
+            <Snowflake className="w-3.5 h-3.5 text-sky-400" />
+            <span className="hidden md:inline">Qor</span>
+          </button>
+
           {/* Tokyo Ghoul Centipede (Mukade) Cursor Toggle */}
           <button
             onClick={() => updateScorpionCursor(!showScorpionCursor)}

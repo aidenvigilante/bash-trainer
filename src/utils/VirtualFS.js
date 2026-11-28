@@ -756,6 +756,21 @@ Nmap done: 1 IP address scanned in 0.18 seconds`,
         return this.executeSingle(remaining, stdinData);
       }
 
+      case "snow":
+      case "qor": {
+        const sub = (cleanArgs[0] || "").toLowerCase();
+        if (sub === "on" || sub === "enable") {
+          return { output: "", snowAction: "on", success: true };
+        }
+        if (sub === "off" || sub === "disable") {
+          return { output: "", snowAction: "off", success: true };
+        }
+        if (sub === "status") {
+          return { output: "", snowAction: "status", success: true };
+        }
+        return { output: "", snowAction: "toggle", success: true };
+      }
+
       case "scorpion":
       case "centipede":
       case "mukade":
@@ -808,7 +823,7 @@ Nmap done: 1 IP address scanned in 0.18 seconds`,
 
       case "help":
         return {
-          output: "Tuxedo OS terminal buyruqlari: pwd, ls, cd, mkdir, touch, cat, cp, mv, rm, echo, whoami, date, clear, head, tail, grep, wc, sort, find, chmod, ps, kill, free, df, uptime, tar, ping, curl, env, export, uname\nQo'shimcha: fastfetch, htop, mukade (on/off/grow/reset/status)\nBarcha 45 ta topshiriqni bajaring!",
+          output: "Tuxedo OS terminal buyruqlari: pwd, ls, cd, mkdir, touch, cat, cp, mv, rm, echo, whoami, date, clear, head, tail, grep, wc, sort, find, chmod, ps, kill, free, df, uptime, tar, ping, curl, env, export, uname\nQo'shimcha: fastfetch, htop, mukade (on/off/grow/reset/status), qor (on/off)\nBarcha 45 ta topshiriqni bajaring!",
           success: true
         };
 
