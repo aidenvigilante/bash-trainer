@@ -66,6 +66,8 @@ export default function App() {
       return true;
     }
   });
+  const [mukadeBonusGrowth, setMukadeBonusGrowth] = useState(0);
+  const [mukadePulse, setMukadePulse] = useState(null);
 
   const updateScorpionCursor = (nextVal) => {
     setShowScorpionCursor(nextVal);
@@ -132,11 +134,23 @@ export default function App() {
 
     if (result.scorpionAction) {
       if (result.scorpionAction === 'status') {
-        outputText = `Centipede (Mukade) hozir: ${showScorpionCursor ? "yoqilgan (ON)" : "o'chirilgan (OFF)"}. Ishlatish: mukade [on|off]`;
+        const progressExtra = Math.min(20, completedStages.length) + Math.floor(Math.max(0, completedStages.length - 20) / 3);
+        const totalSegs = Math.min(48, 12 + progressExtra + mukadeBonusGrowth);
+        outputText = `Mukade hozir: ${showScorpionCursor ? "yoqilgan (ON)" : "o'chirilgan (OFF)"} | Uzunligi: ${totalSegs} ta bo'g'im (${totalSegs * 2} ta oyoq) | Buyruqlar: mukade [on|off|grow|reset]`;
+      } else if (result.scorpionAction === 'grow') {
+        updateScorpionCursor(true);
+        const nextBonus = Math.min(16, mukadeBonusGrowth + 2);
+        setMukadeBonusGrowth(nextBonus);
+        setMukadePulse({ id: Date.now(), type: 'grow' });
+        outputText = `Mukade RC hujayra yutdi va kattalashdi! (+2 bo'g'im, bonus: ${nextBonus}/16)`;
+      } else if (result.scorpionAction === 'reset') {
+        setMukadeBonusGrowth(0);
+        setMukadePulse({ id: Date.now(), type: 'command' });
+        outputText = "Mukade bonus o'sishi boshlang'ich holatga qaytarildi.";
       } else {
         const nextVal = result.scorpionAction === 'on' ? true : result.scorpionAction === 'off' ? false : !showScorpionCursor;
         updateScorpionCursor(nextVal);
-        outputText = `Tokyo Ghoul Centipede (Mukade) ${nextVal ? "yoqildi!" : "o'chirildi!"} (Terminaldan: mukade on | mukade off)`;
+        outputText = `Tokyo Ghoul Centipede (Mukade) ${nextVal ? "yoqildi!" : "o'chirildi!"} (Buyruqlar: mukade on | off | grow | reset)`;
       }
     }
 
@@ -150,6 +164,7 @@ export default function App() {
         taskCompletedNow = true;
         sound.playSuccess();
         triggerConfetti();
+        setMukadePulse({ id: Date.now(), type: 'grow' });
 
         if (nextCompleted.length === stages.length) {
           setShowCelebrationModal(true);
@@ -161,6 +176,10 @@ export default function App() {
       }
     } else if (result.success === false) {
       sound.playError();
+      setMukadePulse({ id: Date.now(), type: 'error' });
+    } else if (result.success && !result.scorpionAction) {
+      setMukadeBonusGrowth(prev => Math.min(12, prev + 1));
+      setMukadePulse({ id: Date.now(), type: 'command' });
     }
 
     if (result.clear) {
@@ -252,7 +271,13 @@ export default function App() {
 
   return (
     <div className={`flex flex-col h-screen w-screen ${theme.bg} ${theme.textMain} font-mono select-none overflow-hidden transition-colors duration-300`}>
-      <ScorpionCursor enabled={showScorpionCursor} themeId={currentThemeId} />
+      <ScorpionCursor
+        enabled={showScorpionCursor}
+        themeId={currentThemeId}
+        completedCount={completedStages.length}
+        bonusGrowth={mukadeBonusGrowth}
+        pulseSignal={mukadePulse}
+      />
       {!currentUser && (
         <AuthModal onLoginSuccess={(user) => {
           setCurrentUser(user);

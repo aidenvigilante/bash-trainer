@@ -763,15 +763,29 @@ Nmap done: 1 IP address scanned in 0.18 seconds`,
         const sub = (cleanArgs[0] || "").toLowerCase();
         if (sub === "on" || sub === "enable") {
           return {
-            output: "🦂 Tokyo Ghoul Centipede (Mukade) kursor yoqildi!",
+            output: "Tokyo Ghoul Centipede (Mukade) kursor yoqildi!",
             scorpionAction: "on",
             success: true
           };
         }
         if (sub === "off" || sub === "disable") {
           return {
-            output: "🦂 Tokyo Ghoul Centipede (Mukade) kursor o'chirildi!",
+            output: "Tokyo Ghoul Centipede (Mukade) kursor o'chirildi!",
             scorpionAction: "off",
+            success: true
+          };
+        }
+        if (sub === "grow" || sub === "feed" || sub === "+" || sub === "eat") {
+          return {
+            output: "",
+            scorpionAction: "grow",
+            success: true
+          };
+        }
+        if (sub === "reset") {
+          return {
+            output: "",
+            scorpionAction: "reset",
             success: true
           };
         }
@@ -794,7 +808,7 @@ Nmap done: 1 IP address scanned in 0.18 seconds`,
 
       case "help":
         return {
-          output: "Tuxedo OS terminal buyruqlari: pwd, ls, cd, mkdir, touch, cat, cp, mv, rm, echo, whoami, date, clear, head, tail, grep, wc, sort, find, chmod, ps, kill, free, df, uptime, tar, ping, curl, env, export, uname\nQo'shimcha: fastfetch, htop, mukade / scorpion (on/off)\nBarcha 45 ta topshiriqni bajaring!",
+          output: "Tuxedo OS terminal buyruqlari: pwd, ls, cd, mkdir, touch, cat, cp, mv, rm, echo, whoami, date, clear, head, tail, grep, wc, sort, find, chmod, ps, kill, free, df, uptime, tar, ping, curl, env, export, uname\nQo'shimcha: fastfetch, htop, mukade (on/off/grow/reset/status)\nBarcha 45 ta topshiriqni bajaring!",
           success: true
         };
 
