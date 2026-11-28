@@ -132,11 +132,11 @@ export default function App() {
 
     if (result.scorpionAction) {
       if (result.scorpionAction === 'status') {
-        outputText = `🦂 Scorpion Cursor hozir: ${showScorpionCursor ? "yoqilgan (ON)" : "o'chirilgan (OFF)"}. Ishlatish: scorpion [on|off]`;
+        outputText = `Centipede (Mukade) hozir: ${showScorpionCursor ? "yoqilgan (ON)" : "o'chirilgan (OFF)"}. Ishlatish: mukade [on|off]`;
       } else {
         const nextVal = result.scorpionAction === 'on' ? true : result.scorpionAction === 'off' ? false : !showScorpionCursor;
         updateScorpionCursor(nextVal);
-        outputText = `🦂 Scorpion Cursor ${nextVal ? "yoqildi!" : "o'chirildi!"} (Terminaldan: scorpion on | scorpion off)`;
+        outputText = `Tokyo Ghoul Centipede (Mukade) ${nextVal ? "yoqildi!" : "o'chirildi!"} (Terminaldan: mukade on | mukade off)`;
       }
     }
 
@@ -366,18 +366,25 @@ export default function App() {
 
         {/* Right actions */}
         <div className="flex items-center gap-2 text-xs">
-          {/* Scorpion Cursor Toggle */}
+          {/* Tokyo Ghoul Centipede (Mukade) Cursor Toggle */}
           <button
             onClick={() => updateScorpionCursor(!showScorpionCursor)}
-            title={showScorpionCursor ? "Scorpion Cursorni o'chirish (yoki terminalda: scorpion off)" : "Scorpion Cursorni yoqish (yoki terminalda: scorpion on)"}
-            className={`flex items-center gap-1 px-2 py-1 rounded-lg border text-xs transition-all ${
+            title={showScorpionCursor ? "Mukade kursorini o'chirish (yoki terminalda: mukade off)" : "Mukade kursorini yoqish (yoki terminalda: mukade on)"}
+            className={`flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs transition-all ${
               showScorpionCursor
                 ? `${theme.accentBorder} ${theme.bgCard} ${theme.accent} font-bold shadow-sm`
                 : `${theme.border} ${theme.bgCard} ${theme.textDim} opacity-75 hover:opacity-100`
             }`}
           >
-            <span className="text-xs leading-none">🦂</span>
-            <span className="hidden md:inline">Scorpion</span>
+            <svg viewBox="0 0 24 24" className="w-3.5 h-3.5 text-red-500" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M12 4v16" />
+              <path d="M9 4l-2-2M15 4l2-2" />
+              <path d="M8 7H5l-1 2M16 7h3l1 2" />
+              <path d="M8 11H5l-1 2M16 11h3l1 2" />
+              <path d="M8 15H5l-1 2M16 15h3l1 2" />
+              <path d="M10 19l-2 3M14 19l2 3" />
+            </svg>
+            <span className="hidden md:inline">Mukade</span>
           </button>
 
           {/* Guide Tutorial */}
