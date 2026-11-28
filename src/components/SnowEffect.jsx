@@ -202,8 +202,8 @@ export default function SnowEffect({ enabled, themeId, mukadePlowRef = null }) {
       const baseR = isMouseDown ? 38 : 28;
       const brushR = customRadius !== null ? customRadius : Math.min(52, baseR + speed * 0.18);
 
-      // Quick Y bounds reject: ignore mid-screen ledges when cursor is far above or below the ledge line
-      if (!isScreenBottom && (cy > surface.baseY + 12 || cy + brushR < surface.baseY - surface.maxH)) {
+      // Quick Y bounds reject: ignore mid-screen ledges when brush is far above or below the ledge line
+      if (!isScreenBottom && (cy > surface.baseY + Math.min(18, brushR * 0.75) || cy + brushR < surface.baseY - surface.maxH)) {
         return;
       }
       if (isScreenBottom && cy + brushR < surface.baseY - surface.maxH) {
@@ -294,13 +294,18 @@ export default function SnowEffect({ enabled, themeId, mukadePlowRef = null }) {
       prevMouseY = y;
     };
 
-    const onMouseMove = (e) => handleSweepMove(e.clientX, e.clientY);
+    const onMouseMove = (e) => {
+      // Always sync hardware left-button state so hover never gets stuck in sweep mode
+      isMouseDown = (e.buttons & 1) === 1;
+      handleSweepMove(e.clientX, e.clientY);
+    };
     const onMouseDown = (e) => {
+      if (e.button !== 0) return;
       isMouseDown = true;
       hasMouse = true;
       prevMouseX = e.clientX;
       prevMouseY = e.clientY;
-      sweepAllSurfaces(e.clientX, e.clientY, 0, -2, 10, 34);
+      sweepAllSurfaces(e.clientX, e.clientY, 0, -2, 10, 36);
     };
     const onMouseUp = () => {
       isMouseDown = false;
@@ -491,13 +496,13 @@ export default function SnowEffect({ enabled, themeId, mukadePlowRef = null }) {
           }
         }
 
-        // 1.5. Mukade clears snow wherever its crawling body/head passes
+        // 1.5. Mukade clears snow wherever its body & legs pass
         const plow = plowRefRef.current?.current;
-        if (plow && plow.active && (plow.speed > 0.25 || plow.bite > 0.2)) {
+        if (plow && plow.active) {
           const pts = plow.points;
           for (let p = 0; p < pts.length; p++) {
             const pt = pts[p];
-            sweepAllSurfaces(pt.x, pt.y, plow.vx, plow.vy, plow.speed * 1.4, pt.r);
+            sweepAllSurfaces(pt.x, pt.y, plow.vx, plow.vy, Math.max(4, plow.speed * 1.6), pt.r);
           }
         }
 

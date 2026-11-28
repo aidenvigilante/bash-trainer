@@ -831,6 +831,7 @@ export default function ScorpionCursor({
 
     let animId = 0;
     let lastTime = 0;
+    const plowContainer = plowRefRef.current;
     const render = (time) => {
       const dt = lastTime ? Math.min(2.2, Math.max(0.25, (time - lastTime) / 16.667)) : 1;
       lastTime = time;
@@ -840,7 +841,7 @@ export default function ScorpionCursor({
         creature.update(mouse.x, mouse.y, time, dt);
         creature.draw(ctx, palette);
 
-        const plow = plowRefRef.current?.current;
+        const plow = plowContainer?.current;
         if (plow) {
           plow.active = true;
           plow.speed = creature.speed;
@@ -853,20 +854,20 @@ export default function ScorpionCursor({
           let pIdx = 0;
 
           const head = creature.spine[0];
-          const hx = head.x + Math.cos(creature.headAngle) * 7 * s;
-          const hy = head.y + Math.sin(creature.headAngle) * 7 * s;
+          const hx = head.x + Math.cos(creature.headAngle) * 8 * s;
+          const hy = head.y + Math.sin(creature.headAngle) * 8 * s;
           if (!pts[pIdx]) pts[pIdx] = { x: 0, y: 0, r: 0 };
           pts[pIdx].x = hx;
           pts[pIdx].y = hy;
-          pts[pIdx].r = 16 * s;
+          pts[pIdx].r = 20 * s;
           pIdx++;
 
-          for (let i = 1; i < creature.spine.length; i += 2) {
+          for (let i = 1; i < creature.spine.length; i++) {
             const seg = creature.spine[i];
             if (!pts[pIdx]) pts[pIdx] = { x: 0, y: 0, r: 0 };
             pts[pIdx].x = seg.x;
             pts[pIdx].y = seg.y;
-            pts[pIdx].r = creature.getSegmentHalfWidth(i) + 12 * s;
+            pts[pIdx].r = creature.getSegmentHalfWidth(i) + 17 * s;
             pIdx++;
           }
           pts.length = pIdx;
@@ -880,9 +881,9 @@ export default function ScorpionCursor({
     return () => {
       cancelAnimationFrame(animId);
       creatureRef.current = null;
-      if (plowRefRef.current?.current) {
-        plowRefRef.current.current.active = false;
-        plowRefRef.current.current.points.length = 0;
+      if (plowContainer?.current) {
+        plowContainer.current.active = false;
+        plowContainer.current.points.length = 0;
       }
       window.removeEventListener('resize', resize);
       window.removeEventListener('mousemove', handleMouseMove);
