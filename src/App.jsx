@@ -18,6 +18,7 @@ import TerminalView from './components/TerminalView';
 import CheatSheet from './components/CheatSheet';
 import AuthModal from './components/AuthModal';
 import OnboardingTutorial from './components/OnboardingTutorial';
+import ScorpionCursor from './components/ScorpionCursor';
 import { distros, generateDistroStages } from './data/distroData';
 import { cheatSheetData } from './data/trainerData';
 import { themes } from './data/themes';
@@ -57,6 +58,21 @@ export default function App() {
   const [mobileTab, setMobileTab] = useState('terminal');
   const [showDistroMenu, setShowDistroMenu] = useState(false);
   const [showThemeMenu, setShowThemeMenu] = useState(false);
+  const [showScorpionCursor, setShowScorpionCursor] = useState(() => {
+    try {
+      const saved = localStorage.getItem('bash_trainer_scorpion_cursor');
+      return saved === null ? true : saved === 'true';
+    } catch {
+      return true;
+    }
+  });
+
+  const updateScorpionCursor = (nextVal) => {
+    setShowScorpionCursor(nextVal);
+    try {
+      localStorage.setItem('bash_trainer_scorpion_cursor', String(nextVal));
+    } catch {}
+  };
 
   useEffect(() => {
     if (currentUser && currentUser.seenTutorial === false) {
@@ -112,6 +128,17 @@ export default function App() {
 
     const currentPathBefore = fs.getDisplayPath();
     const result = fs.execute(commandText);
+    let outputText = result.output;
+
+    if (result.scorpionAction) {
+      if (result.scorpionAction === 'status') {
+        outputText = `🦂 Scorpion Cursor hozir: ${showScorpionCursor ? "yoqilgan (ON)" : "o'chirilgan (OFF)"}. Ishlatish: scorpion [on|off]`;
+      } else {
+        const nextVal = result.scorpionAction === 'on' ? true : result.scorpionAction === 'off' ? false : !showScorpionCursor;
+        updateScorpionCursor(nextVal);
+        outputText = `🦂 Scorpion Cursor ${nextVal ? "yoqildi!" : "o'chirildi!"} (Terminaldan: scorpion on | scorpion off)`;
+      }
+    }
 
     const currentStage = stages.find(s => s.id === currentStageId);
     let taskCompletedNow = false;
@@ -158,7 +185,7 @@ export default function App() {
       {
         command: commandText,
         path: currentPathBefore,
-        output: result.output,
+        output: outputText,
         isSuccess: result.success,
         notification: taskCompletedNow ? `Barakalla! "${currentStage.title}" muvaffaqiyatli bajarildi!` : null
       }
@@ -225,6 +252,7 @@ export default function App() {
 
   return (
     <div className={`flex flex-col h-screen w-screen ${theme.bg} ${theme.textMain} font-mono select-none overflow-hidden transition-colors duration-300`}>
+      <ScorpionCursor enabled={showScorpionCursor} themeId={currentThemeId} />
       {!currentUser && (
         <AuthModal onLoginSuccess={(user) => {
           setCurrentUser(user);
@@ -338,6 +366,20 @@ export default function App() {
 
         {/* Right actions */}
         <div className="flex items-center gap-2 text-xs">
+          {/* Scorpion Cursor Toggle */}
+          <button
+            onClick={() => updateScorpionCursor(!showScorpionCursor)}
+            title={showScorpionCursor ? "Scorpion Cursorni o'chirish (yoki terminalda: scorpion off)" : "Scorpion Cursorni yoqish (yoki terminalda: scorpion on)"}
+            className={`flex items-center gap-1 px-2 py-1 rounded-lg border text-xs transition-all ${
+              showScorpionCursor
+                ? `${theme.accentBorder} ${theme.bgCard} ${theme.accent} font-bold shadow-sm`
+                : `${theme.border} ${theme.bgCard} ${theme.textDim} opacity-75 hover:opacity-100`
+            }`}
+          >
+            <span className="text-xs leading-none">🦂</span>
+            <span className="hidden md:inline">Scorpion</span>
+          </button>
+
           {/* Guide Tutorial */}
           <button
             onClick={() => setShowTutorial(true)}

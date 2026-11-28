@@ -756,12 +756,42 @@ Nmap done: 1 IP address scanned in 0.18 seconds`,
         return this.executeSingle(remaining, stdinData);
       }
 
+      case "scorpion": {
+        const sub = (cleanArgs[0] || "").toLowerCase();
+        if (sub === "on" || sub === "enable") {
+          return {
+            output: "🦂 Scorpion Cursor yoqildi!",
+            scorpionAction: "on",
+            success: true
+          };
+        }
+        if (sub === "off" || sub === "disable") {
+          return {
+            output: "🦂 Scorpion Cursor o'chirildi!",
+            scorpionAction: "off",
+            success: true
+          };
+        }
+        if (sub === "status") {
+          return {
+            output: "",
+            scorpionAction: "status",
+            success: true
+          };
+        }
+        return {
+          output: "",
+          scorpionAction: "toggle",
+          success: true
+        };
+      }
+
       case "history":
         return { output: "  1 pwd\n  2 ls -la\n  3 whoami\n  4 ps aux", success: true };
 
       case "help":
         return {
-          output: "Tuxedo OS terminal buyruqlari: pwd, ls, cd, mkdir, touch, cat, cp, mv, rm, echo, whoami, date, clear, head, tail, grep, wc, sort, find, chmod, ps, kill, free, df, uptime, tar, ping, curl, env, export, uname\nBarcha 45 ta topshiriqni bajaring!",
+          output: "Tuxedo OS terminal buyruqlari: pwd, ls, cd, mkdir, touch, cat, cp, mv, rm, echo, whoami, date, clear, head, tail, grep, wc, sort, find, chmod, ps, kill, free, df, uptime, tar, ping, curl, env, export, uname\nQo'shimcha: fastfetch, htop, scorpion (on/off)\nBarcha 45 ta topshiriqni bajaring!",
           success: true
         };
 

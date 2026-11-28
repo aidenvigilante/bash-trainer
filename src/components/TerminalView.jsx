@@ -66,7 +66,7 @@ export default function TerminalView({
         "ls", "pwd", "cd", "mkdir", "touch", "cat", "cp", "mv", "rm", "clear", "echo", 
         "whoami", "date", "index.html", "backup.html", "arxiv.html", "loyihalar", 
         "grep", "head", "tail", "wc", "sort", "ps", "kill", "free", "df", "uptime", 
-        "curl", "ping", "fastfetch", "neofetch", "htop", "sudo", "apt", "dnf", "pacman"
+        "curl", "ping", "fastfetch", "neofetch", "htop", "scorpion", "sudo", "apt", "dnf", "pacman"
       ];
       const match = common.find(c => c.startsWith(val) && c !== val);
       if (match) {
