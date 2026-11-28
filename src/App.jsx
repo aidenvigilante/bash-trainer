@@ -13,18 +13,21 @@ import {
   Unlock,
   ChevronDown,
   Sparkles,
-  HelpCircle
+  HelpCircle,
+  FileCheck
 } from 'lucide-react';
 import SidebarTasks from './components/SidebarTasks';
 import TerminalView from './components/TerminalView';
 import CheatSheet from './components/CheatSheet';
 import AuthModal from './components/AuthModal';
 import OnboardingTutorial from './components/OnboardingTutorial';
+import CertificateModal from './components/CertificateModal';
 import { distros, generateDistroStages } from './data/distroData';
 import { cheatSheetData } from './data/trainerData';
 import { themes } from './data/themes';
 import { VirtualFS } from './utils/VirtualFS';
 import { authService } from './utils/authService';
+import { sound } from './utils/soundEffects';
 
 export default function App() {
   const [currentUser, setCurrentUser] = useState(() => {
@@ -36,18 +39,15 @@ export default function App() {
     return null;
   });
 
-  // Current Distro
   const [currentDistroId, setCurrentDistroId] = useState(() => {
     return currentUser?.activeDistro || "ubuntu";
   });
 
-  // Current Theme
   const [currentThemeId, setCurrentThemeId] = useState(() => {
     return currentUser?.theme || "darkBlack";
   });
   const theme = themes[currentThemeId] || themes.darkBlack;
 
-  // Active Distro Config & Stages (45 tasks)
   const currentDistro = distros.find(d => d.id === currentDistroId) || distros[0];
   const stages = generateDistroStages(currentDistro);
 
@@ -57,19 +57,18 @@ export default function App() {
   const [history, setHistory] = useState([]);
   const [inputVal, setInputVal] = useState('');
   const [showCelebrationModal, setShowCelebrationModal] = useState(false);
+  const [showCertificate, setShowCertificate] = useState(false);
   const [showTutorial, setShowTutorial] = useState(false);
-  const [mobileTab, setMobileTab] = useState('terminal'); // 'tasks' | 'terminal'
+  const [mobileTab, setMobileTab] = useState('terminal');
   const [showDistroMenu, setShowDistroMenu] = useState(false);
   const [showThemeMenu, setShowThemeMenu] = useState(false);
 
-  // Check if tutorial should be shown
   useEffect(() => {
     if (currentUser && currentUser.seenTutorial === false) {
       setShowTutorial(true);
     }
   }, [currentUser]);
 
-  // Load progress when user or distro changes
   useEffect(() => {
     if (currentUser) {
       const data = authService.getDistroProgress(currentUser.login, currentDistroId);
@@ -91,7 +90,6 @@ export default function App() {
     }
   }, [currentUser?.login, currentDistroId]);
 
-  // Auto-save on change and sync unlocked status to React state
   useEffect(() => {
     if (currentUser) {
       const updatedUser = authService.saveDistroProgress(currentUser.login, currentDistroId, {
@@ -106,11 +104,10 @@ export default function App() {
     }
   }, [currentUser, currentDistroId, currentStageId, completedStages, fs, history]);
 
-  // Trigger celebration
   const triggerConfetti = () => {
     confetti({
-      particleCount: 150,
-      spread: 80,
+      particleCount: 160,
+      spread: 90,
       origin: { y: 0.6 }
     });
   };
@@ -129,9 +126,9 @@ export default function App() {
         const nextCompleted = [...completedStages, currentStage.id];
         setCompletedStages(nextCompleted);
         taskCompletedNow = true;
+        sound.playSuccess();
         triggerConfetti();
 
-        // 45 ta vazifa to'liq tugaganda
         if (nextCompleted.length === stages.length) {
           setShowCelebrationModal(true);
         } else {
@@ -140,6 +137,8 @@ export default function App() {
           }, 800);
         }
       }
+    } else if (result.success === false) {
+      sound.playError();
     }
 
     if (result.clear) {
@@ -227,9 +226,10 @@ export default function App() {
     }
   };
 
+  const isDistroFinished = completedStages.length >= 45;
+
   return (
     <div className={`flex flex-col h-screen w-screen ${theme.bg} ${theme.textMain} font-mono select-none overflow-hidden transition-colors duration-300`}>
-      {/* Auth Modal */}
       {!currentUser && (
         <AuthModal onLoginSuccess={(user) => {
           setCurrentUser(user);
@@ -241,7 +241,6 @@ export default function App() {
         }} />
       )}
 
-      {/* Onboarding Interactive Spotlight Tutorial Modal */}
       {showTutorial && (
         <OnboardingTutorial 
           theme={theme}
@@ -249,39 +248,48 @@ export default function App() {
         />
       )}
 
-      {/* Top Main Navigation Header */}
+      {showCertificate && (
+        <CertificateModal
+          userName={currentUser?.name || "Linux Mutaxassisi"}
+          distroName={currentDistro.name}
+          distroIcon={currentDistro.icon}
+          onClose={() => setShowCertificate(false)}
+          theme={theme}
+        />
+      )}
+
+      {/* Top Header */}
       <header className={`h-12 border-b ${theme.border} ${theme.bgHeader} px-3 sm:px-4 flex items-center justify-between z-20 flex-shrink-0`}>
-        {/* Left: Logo & Distro Selector */}
         <div className="flex items-center gap-2 sm:gap-4">
           <div className="flex items-center gap-2">
-            <div className={`w-7 h-7 rounded-lg ${theme.accentBg} flex items-center justify-center font-bold text-xs`}>
+            <div className={`w-7 h-7 rounded-lg ${theme.accentBg} flex items-center justify-center font-bold text-xs shadow-md`}>
               {currentDistro.icon}
             </div>
             <div className="hidden sm:block">
               <span className={`font-extrabold text-sm tracking-wide ${theme.textMain}`}>
-                Linux<span className={theme.accent}>Trainer</span>
+                Bash<span className={theme.accent}>Learn</span>
               </span>
             </div>
           </div>
 
-          {/* Distro Dropdown with Target ID */}
+          {/* Distro Dropdown with Lock Status */}
           <div id="tour-distro" className="relative">
             <button
               onClick={() => {
                 setShowDistroMenu(!showDistroMenu);
                 setShowThemeMenu(false);
               }}
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border ${theme.border} ${theme.bgCard} text-xs font-semibold transition-all`}
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border ${theme.border} ${theme.bgCard} text-xs font-bold transition-all shadow-sm`}
             >
               <span>{currentDistro.icon}</span>
-              <span className="max-w-[100px] truncate">{currentDistro.name}</span>
-              <ChevronDown className="w-3 h-3 opacity-60" />
+              <span className="max-w-[110px] truncate">{currentDistro.name}</span>
+              <ChevronDown className="w-3.5 h-3.5 opacity-60" />
             </button>
 
             {showDistroMenu && (
               <div className={`absolute left-0 mt-2 w-64 rounded-xl border ${theme.border} ${theme.bgCard} shadow-2xl p-2 z-50`}>
                 <div className={`text-[10px] font-bold uppercase tracking-wider ${theme.textDim} px-2 py-1`}>
-                  Linux Distrolari Kurslari (45 ta dars)
+                  Linux Distrolari (45 ta dars)
                 </div>
                 {distros.map(d => {
                   const unlocked = currentUser?.unlockedDistros?.includes(d.id);
@@ -321,14 +329,12 @@ export default function App() {
           </div>
         </div>
 
-        {/* Center: Mobile Tabs */}
+        {/* Center: Mobile View Switcher */}
         <div className="flex md:hidden bg-black/10 p-0.5 rounded-lg border border-black/10 text-xs">
           <button
             onClick={() => setMobileTab('tasks')}
             className={`px-2.5 py-1 rounded-md flex items-center gap-1 transition-all ${
-              mobileTab === 'tasks' 
-                ? `${theme.accentBg} font-bold` 
-                : `${theme.textDim}`
+              mobileTab === 'tasks' ? `${theme.accentBg} font-bold` : `${theme.textDim}`
             }`}
           >
             <BookOpen className="w-3 h-3" />
@@ -337,9 +343,7 @@ export default function App() {
           <button
             onClick={() => setMobileTab('terminal')}
             className={`px-2.5 py-1 rounded-md flex items-center gap-1 transition-all ${
-              mobileTab === 'terminal' 
-                ? `${theme.accentBg} font-bold` 
-                : `${theme.textDim}`
+              mobileTab === 'terminal' ? `${theme.accentBg} font-bold` : `${theme.textDim}`
             }`}
           >
             <Terminal className="w-3 h-3" />
@@ -347,9 +351,21 @@ export default function App() {
           </button>
         </div>
 
-        {/* Right: Theme Selector, User & Actions */}
+        {/* Right actions */}
         <div className="flex items-center gap-2 text-xs">
-          {/* Guide / Tutorial button */}
+          {/* Certificate Badge if Finished */}
+          {isDistroFinished && (
+            <button
+              onClick={() => setShowCertificate(true)}
+              className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/50 text-amber-300 font-bold transition-all animate-bounce shadow-sm"
+              title="Rasmiy Sertifikatni ko'rish va yuklab olish"
+            >
+              <Award className="w-3.5 h-3.5 text-amber-400" />
+              <span className="hidden sm:inline">Sertifikat</span>
+            </button>
+          )}
+
+          {/* Guide Tutorial */}
           <button
             onClick={() => setShowTutorial(true)}
             title="Qo'llanma va Tanishuv (Tutorial)"
@@ -359,7 +375,7 @@ export default function App() {
             <span className="hidden sm:inline">Qo'llanma</span>
           </button>
 
-          {/* Theme Selector with Target ID */}
+          {/* Themes */}
           <div id="tour-themes" className="relative">
             <button
               onClick={() => {
@@ -418,7 +434,6 @@ export default function App() {
 
       {/* Main Workspace */}
       <div className="flex-1 flex flex-col md:flex-row overflow-hidden min-h-0">
-        {/* Left side: Tasks list with Target ID */}
         <div id="tour-sidebar" className={`w-full md:w-[380px] lg:w-[420px] flex-shrink-0 h-full ${
           mobileTab === 'tasks' ? 'flex' : 'hidden md:flex'
         }`}>
@@ -435,11 +450,9 @@ export default function App() {
           />
         </div>
 
-        {/* Right side: Interactive Terminal and Cheat Sheet */}
         <div className={`flex-1 flex-col h-full overflow-hidden ${theme.bgTerminal} ${
           mobileTab === 'terminal' ? 'flex' : 'hidden md:flex'
         }`}>
-          {/* Terminal with Target ID */}
           <div id="tour-terminal" className="flex-1 min-h-0">
             <TerminalView
               history={history}
@@ -453,7 +466,6 @@ export default function App() {
             />
           </div>
 
-          {/* Bottom CheatSheet with Target ID */}
           <div id="tour-cheatsheet" className="flex-shrink-0">
             <CheatSheet
               cheatSheetData={cheatSheetData}
@@ -467,34 +479,38 @@ export default function App() {
       {/* Completion Modal */}
       {showCelebrationModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-          <div className={`border-2 ${theme.accentBorder} ${theme.bgCard} rounded-2xl p-6 max-w-md w-full text-center shadow-2xl animate-in fade-in zoom-in duration-300`}>
-            <div className={`w-16 h-16 rounded-full ${theme.accentBg} mx-auto flex items-center justify-center text-2xl mb-4 animate-bounce`}>
+          <div className={`border-2 ${theme.accentBorder} ${theme.bgCard} rounded-2xl p-6 sm:p-7 max-w-md w-full text-center shadow-2xl animate-in fade-in zoom-in duration-300`}>
+            <div className={`w-16 h-16 rounded-full ${theme.accentBg} mx-auto flex items-center justify-center text-3xl mb-4 animate-bounce shadow-lg`}>
               {currentDistro.icon}
             </div>
 
             <h3 className="text-xl font-bold mb-2">
-              Tabriklaymiz! {currentDistro.name} Kursi Yakunlandi! 🎉
+              G'alaba! {currentDistro.name} Yakunlandi! 🎉
             </h3>
             
             <p className={`text-xs ${theme.textDim} leading-relaxed mb-6`}>
-              Siz ushbu distributiv bo'yicha barcha 45 ta darsni muvaffaqiyatli topshirdingiz! Keyingi Linux distrolari siz uchun blokdan ochildi!
+              Siz ushbu distributiv bo'yicha barcha 45 ta topshiriqni 100% muvaffaqiyatli yakunladingiz! Barcha keyingi Linux distrolari blokdan ochildi va rasmiy Sertifikatingiz tayyorlandi!
             </p>
 
-            <div className="flex gap-3">
+            <div className="flex flex-col sm:flex-row gap-2.5">
               <button
-                onClick={() => setShowCelebrationModal(false)}
-                className={`flex-1 py-2 px-4 rounded-lg ${theme.bgSidebar} text-xs font-semibold border ${theme.border}`}
+                onClick={() => {
+                  setShowCelebrationModal(false);
+                  setShowCertificate(true);
+                }}
+                className="flex-1 py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-md transition-all"
               >
-                Yopish
+                <Award className="w-4 h-4" /> Sertifikatni Olish
               </button>
+
               <button
                 onClick={() => {
                   setShowCelebrationModal(false);
                   setShowDistroMenu(true);
                 }}
-                className={`flex-1 py-2 px-4 rounded-lg ${theme.accentBg} text-xs font-bold transition-all shadow-lg`}
+                className={`flex-1 py-2.5 px-4 rounded-xl ${theme.accentBg} text-xs font-bold transition-all shadow-md`}
               >
-                Keyingi Distroni Tanlash 🚀
+                Keyingi Distro 🚀
               </button>
             </div>
           </div>
