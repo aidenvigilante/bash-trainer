@@ -73,7 +73,7 @@ export default function SidebarTasks({
   return (
     <div className={`flex flex-col h-full ${theme.bgSidebar} border-r ${theme.border} overflow-hidden select-none`}>
       {/* Progress & Header */}
-      <div className={`p-3.5 border-b ${theme.border} ${isLight ? 'bg-slate-50' : 'bg-black/20'}`}>
+      <div data-snow-ledge="bottom" className={`p-3.5 border-b ${theme.border} ${isLight ? 'bg-slate-50' : 'bg-black/20'}`}>
         <div className="flex items-center justify-between mb-2">
           <span className={`text-xs font-semibold uppercase tracking-wider ${theme.textDim} flex items-center gap-1.5`}>
             <BookOpen className={`w-3.5 h-3.5 ${theme.accent}`} />
@@ -94,7 +94,7 @@ export default function SidebarTasks({
       </div>
 
       {/* Active Stage Details — Katta, qulay va ko'zni toliqtirmaydigan qism */}
-      <div className={`p-4 sm:p-5 overflow-y-auto max-h-[380px] flex-shrink-0 border-b ${theme.border} ${isLight ? 'bg-white' : 'bg-black/10'}`}>
+      <div data-snow-ledge="bottom" className={`p-4 sm:p-5 overflow-y-auto max-h-[380px] flex-shrink-0 border-b ${theme.border} ${isLight ? 'bg-white' : 'bg-black/10'}`}>
         {/* Badge & Title */}
         <div className="flex items-center justify-between gap-2 mb-2">
           <span className={`px-2.5 py-1 text-xs font-bold rounded-md ${theme.accentBorder} border ${theme.accent} bg-white/5`}>

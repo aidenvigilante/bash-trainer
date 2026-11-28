@@ -92,7 +92,7 @@ export default function TerminalView({
       }`}
     >
       {/* Top bar of terminal window */}
-      <div className={`${isLight ? 'bg-slate-200/80 border-slate-300' : 'bg-black/50 border-white/10'} px-3 sm:px-4 py-2 border-b flex items-center justify-between select-none`}>
+      <div data-snow-ledge="bottom" className={`${isLight ? 'bg-slate-200/80 border-slate-300' : 'bg-black/50 border-white/10'} px-3 sm:px-4 py-2 border-b flex items-center justify-between select-none`}>
         <div className="flex items-center gap-2">
           <div className="flex items-center gap-1.5 mr-2">
             <span className="w-2.5 h-2.5 rounded-full bg-[#ff5f56] inline-block shadow-[0_0_6px_rgba(255,95,86,0.6)]"></span>
@@ -147,7 +147,7 @@ export default function TerminalView({
       {/* Terminal log output */}
       <div className="flex-1 p-3 sm:p-4 overflow-y-auto space-y-2 select-text">
         {/* Welcome Banner */}
-        <div className={`text-xs pb-3 border-b ${theme.border} ${theme.textDim}`}>
+        <div data-snow-ledge="bottom" className={`text-xs pb-3 border-b ${theme.border} ${theme.textDim}`}>
           <div className={`font-bold mb-1 ${theme.accent} flex items-center gap-2`}>
             <span>{distro.icon}</span>
             <span>{distro.name} Terminal Simulator [Kernel {distro.kernel.split(' ')[2]}]</span>

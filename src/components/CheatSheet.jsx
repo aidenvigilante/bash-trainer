@@ -20,7 +20,7 @@ export default function CheatSheet({ cheatSheetData, onInsertCommand, theme }) {
   })).filter(cat => cat.commands.length > 0);
 
   return (
-    <div className={`${theme.bgHeader} border-t ${theme.border} p-3 sm:p-4 text-xs font-mono select-none`}>
+    <div data-snow-ledge="top" className={`${theme.bgHeader} border-t ${theme.border} p-3 sm:p-4 text-xs font-mono select-none`}>
       {/* Top Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-2.5">
         <div className="flex items-center gap-2">
