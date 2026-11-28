@@ -82,13 +82,18 @@ function resizeSurface(surface, nextStartX, nextSpanWidth, nextBaseY, nextMaxH) 
   surface.maxH = nextMaxH;
 }
 
-export default function SnowEffect({ enabled, themeId }) {
+export default function SnowEffect({ enabled, themeId, mukadePlowRef = null }) {
   const canvasRef = useRef(null);
   const themeIdRef = useRef(themeId);
+  const plowRefRef = useRef(mukadePlowRef);
 
   useEffect(() => {
     themeIdRef.current = themeId;
   }, [themeId]);
+
+  useEffect(() => {
+    plowRefRef.current = mukadePlowRef;
+  }, [mukadePlowRef]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -193,9 +198,9 @@ export default function SnowEffect({ enabled, themeId }) {
       }
     };
 
-    const sweepSurface = (surface, cx, cy, mvx, mvy, speed, isScreenBottom) => {
-      const baseR = isMouseDown ? 40 : 28;
-      const brushR = Math.min(52, baseR + speed * 0.18);
+    const sweepSurface = (surface, cx, cy, mvx, mvy, speed, isScreenBottom, customRadius = null) => {
+      const baseR = isMouseDown ? 38 : 28;
+      const brushR = customRadius !== null ? customRadius : Math.min(52, baseR + speed * 0.18);
 
       // Quick Y bounds reject: ignore mid-screen ledges when cursor is far above or below the ledge line
       if (!isScreenBottom && (cy > surface.baseY + 12 || cy + brushR < surface.baseY - surface.maxH)) {
@@ -257,6 +262,13 @@ export default function SnowEffect({ enabled, themeId }) {
       }
     };
 
+    const sweepAllSurfaces = (x, y, vx, vy, speed, customRadius = null) => {
+      sweepSurface(bottomSurface, x, y, vx, vy, speed, true, customRadius);
+      for (const surface of ledgeMap.values()) {
+        sweepSurface(surface, x, y, vx, vy, speed, false, customRadius);
+      }
+    };
+
     const handleSweepMove = (x, y) => {
       if (!hasMouse) {
         hasMouse = true;
@@ -269,30 +281,12 @@ export default function SnowEffect({ enabled, themeId }) {
       const dy = y - prevMouseY;
       const dist = Math.hypot(dx, dy);
 
-      if (dist > 1) {
+      // Mouse cursor sweeps snow ONLY while mouse button / touch is held down
+      if (isMouseDown && dist > 1) {
         const steps = Math.min(12, Math.max(1, Math.ceil(dist / 12)));
         for (let s = 1; s <= steps; s++) {
           const t = s / steps;
-          const sx = prevMouseX + dx * t;
-          const sy = prevMouseY + dy * t;
-          sweepSurface(bottomSurface, sx, sy, dx, dy, dist, true);
-          for (const surface of ledgeMap.values()) {
-            sweepSurface(surface, sx, sy, dx, dy, dist, false);
-          }
-        }
-
-        if (dist > 4) {
-          const windRadiusSq = 95 * 95;
-          for (const f of flakes) {
-            const fdx = f.x - x;
-            const fdy = f.y - y;
-            const d2 = fdx * fdx + fdy * fdy;
-            if (d2 < windRadiusSq) {
-              const falloff = 1 - Math.sqrt(d2) / 95;
-              f.vx = Math.max(-5, Math.min(5, f.vx + dx * 0.035 * falloff));
-              f.vy = Math.max(0.2, Math.min(4.5, f.vy + dy * 0.015 * falloff));
-            }
-          }
+          sweepAllSurfaces(prevMouseX + dx * t, prevMouseY + dy * t, dx, dy, dist);
         }
       }
 
@@ -301,16 +295,37 @@ export default function SnowEffect({ enabled, themeId }) {
     };
 
     const onMouseMove = (e) => handleSweepMove(e.clientX, e.clientY);
-    const onMouseDown = () => {
+    const onMouseDown = (e) => {
       isMouseDown = true;
+      hasMouse = true;
+      prevMouseX = e.clientX;
+      prevMouseY = e.clientY;
+      sweepAllSurfaces(e.clientX, e.clientY, 0, -2, 10, 34);
     };
     const onMouseUp = () => {
       isMouseDown = false;
+    };
+    const onTouchStart = (e) => {
+      if (e.touches && e.touches[0]) {
+        const tx = e.touches[0].clientX;
+        const ty = e.touches[0].clientY;
+        isMouseDown = true;
+        hasMouse = true;
+        prevMouseX = tx;
+        prevMouseY = ty;
+        sweepAllSurfaces(tx, ty, 0, -2, 10, 34);
+      }
     };
     const onTouchMove = (e) => {
       if (e.touches && e.touches[0]) {
         handleSweepMove(e.touches[0].clientX, e.touches[0].clientY);
       }
+    };
+    const onTouchEnd = () => {
+      isMouseDown = false;
+    };
+    const onWindowBlur = () => {
+      isMouseDown = false;
     };
     const onScroll = () => {
       needsLedgeSync = true;
@@ -321,7 +336,11 @@ export default function SnowEffect({ enabled, themeId }) {
     window.addEventListener('mousemove', onMouseMove, { passive: true });
     window.addEventListener('mousedown', onMouseDown, { passive: true });
     window.addEventListener('mouseup', onMouseUp, { passive: true });
+    window.addEventListener('touchstart', onTouchStart, { passive: true });
     window.addEventListener('touchmove', onTouchMove, { passive: true });
+    window.addEventListener('touchend', onTouchEnd, { passive: true });
+    window.addEventListener('touchcancel', onTouchEnd, { passive: true });
+    window.addEventListener('blur', onWindowBlur);
 
     const smoothSurface = (surface, dir) => {
       const arr = surface.heights;
@@ -472,6 +491,16 @@ export default function SnowEffect({ enabled, themeId }) {
           }
         }
 
+        // 1.5. Mukade clears snow wherever its crawling body/head passes
+        const plow = plowRefRef.current?.current;
+        if (plow && plow.active && (plow.speed > 0.25 || plow.bite > 0.2)) {
+          const pts = plow.points;
+          for (let p = 0; p < pts.length; p++) {
+            const pt = pts[p];
+            sweepAllSurfaces(pt.x, pt.y, plow.vx, plow.vy, plow.speed * 1.4, pt.r);
+          }
+        }
+
         // 2. Avalanche smoothing across bottom & UI ledges
         smoothSweepDir = -smoothSweepDir;
         smoothSurface(bottomSurface, smoothSweepDir);
@@ -539,7 +568,11 @@ export default function SnowEffect({ enabled, themeId }) {
       window.removeEventListener('mousemove', onMouseMove);
       window.removeEventListener('mousedown', onMouseDown);
       window.removeEventListener('mouseup', onMouseUp);
+      window.removeEventListener('touchstart', onTouchStart);
       window.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('touchend', onTouchEnd);
+      window.removeEventListener('touchcancel', onTouchEnd);
+      window.removeEventListener('blur', onWindowBlur);
     };
   }, [enabled]);
 

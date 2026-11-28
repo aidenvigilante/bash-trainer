@@ -738,11 +738,17 @@ export default function ScorpionCursor({
   completedCount = 0,
   bonusGrowth = 0,
   pulseSignal = null,
+  plowRef = null,
 }) {
   const canvasRef = useRef(null);
   const creatureRef = useRef(null);
   const themeIdRef = useRef(themeId);
+  const plowRefRef = useRef(plowRef);
   const targetStatsRef = useRef({ trunkCount: 14, scale: 0.82 });
+
+  useEffect(() => {
+    plowRefRef.current = plowRef;
+  }, [plowRef]);
 
   useEffect(() => {
     themeIdRef.current = themeId;
@@ -833,6 +839,38 @@ export default function ScorpionCursor({
         const palette = THEME_PALETTES[themeIdRef.current] || THEME_PALETTES.darkBlack;
         creature.update(mouse.x, mouse.y, time, dt);
         creature.draw(ctx, palette);
+
+        const plow = plowRefRef.current?.current;
+        if (plow) {
+          plow.active = true;
+          plow.speed = creature.speed;
+          plow.bite = creature.bitePulse;
+          plow.vx = Math.cos(creature.headAngle) * creature.speed;
+          plow.vy = Math.sin(creature.headAngle) * creature.speed;
+
+          const s = creature.scale * (1 + creature.bitePulse * 0.13);
+          const pts = plow.points;
+          let pIdx = 0;
+
+          const head = creature.spine[0];
+          const hx = head.x + Math.cos(creature.headAngle) * 7 * s;
+          const hy = head.y + Math.sin(creature.headAngle) * 7 * s;
+          if (!pts[pIdx]) pts[pIdx] = { x: 0, y: 0, r: 0 };
+          pts[pIdx].x = hx;
+          pts[pIdx].y = hy;
+          pts[pIdx].r = 16 * s;
+          pIdx++;
+
+          for (let i = 1; i < creature.spine.length; i += 2) {
+            const seg = creature.spine[i];
+            if (!pts[pIdx]) pts[pIdx] = { x: 0, y: 0, r: 0 };
+            pts[pIdx].x = seg.x;
+            pts[pIdx].y = seg.y;
+            pts[pIdx].r = creature.getSegmentHalfWidth(i) + 12 * s;
+            pIdx++;
+          }
+          pts.length = pIdx;
+        }
       }
       animId = requestAnimationFrame(render);
     };
@@ -842,6 +880,10 @@ export default function ScorpionCursor({
     return () => {
       cancelAnimationFrame(animId);
       creatureRef.current = null;
+      if (plowRefRef.current?.current) {
+        plowRefRef.current.current.active = false;
+        plowRefRef.current.current.points.length = 0;
+      }
       window.removeEventListener('resize', resize);
       window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('mousedown', handleMouseDown);

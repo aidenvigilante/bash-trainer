@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import confetti from 'canvas-confetti';
 import { 
   Terminal, 
@@ -78,6 +78,7 @@ export default function App() {
   });
   const [mukadeBonusGrowth, setMukadeBonusGrowth] = useState(0);
   const [mukadePulse, setMukadePulse] = useState(null);
+  const mukadePlowRef = useRef({ active: false, speed: 0, bite: 0, vx: 0, vy: 0, points: [] });
 
   const updateScorpionCursor = (nextVal) => {
     setShowScorpionCursor(nextVal);
@@ -298,13 +299,14 @@ export default function App() {
 
   return (
     <div className={`flex flex-col h-screen w-screen ${theme.bg} ${theme.textMain} font-mono select-none overflow-hidden transition-colors duration-300`}>
-      <SnowEffect enabled={showSnow} themeId={currentThemeId} />
+      <SnowEffect enabled={showSnow} themeId={currentThemeId} mukadePlowRef={mukadePlowRef} />
       <ScorpionCursor
         enabled={showScorpionCursor}
         themeId={currentThemeId}
         completedCount={completedStages.length}
         bonusGrowth={mukadeBonusGrowth}
         pulseSignal={mukadePulse}
+        plowRef={mukadePlowRef}
       />
       {!currentUser && (
         <AuthModal onLoginSuccess={(user) => {
