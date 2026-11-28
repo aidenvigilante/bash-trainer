@@ -178,14 +178,14 @@ class LegSystem extends LimbSystem {
     };
   }
 
-  update(speed, crawlPhase) {
-    const forwardLead = Math.min(11 * this.scale, speed * 1.25);
+  update(speed, crawlPhase, dt = 1) {
+    const forwardLead = Math.min(13 * this.scale, speed * 1.15);
     const ideal = this.getIdealPos(forwardLead);
 
     const distHipToFoot = Math.hypot(this.footX - this.hip.x, this.footY - this.hip.y);
     const distFromGoal = Math.hypot(ideal.x - this.goalX, ideal.y - this.goalY);
 
-    if (distHipToFoot > this.maxReach * 1.38) {
+    if (distHipToFoot > this.maxReach * 1.28) {
       this.footX = ideal.x;
       this.footY = ideal.y;
       this.goalX = ideal.x;
@@ -199,7 +199,7 @@ class LegSystem extends LimbSystem {
 
     const wavePhase = Math.sin(crawlPhase - this.segIndex * 0.58 + (this.side === 1 ? Math.PI : 0));
     const waveTrigger = wavePhase > 0.25 && distFromGoal > this.stepThreshold * 0.72;
-    const urgentTrigger = distFromGoal > this.stepThreshold * 1.18 || distHipToFoot > this.maxReach * 0.96;
+    const urgentTrigger = distFromGoal > this.stepThreshold * 1.15 || distHipToFoot > this.maxReach * 0.94;
 
     if (this.stepProgress >= 1 && (urgentTrigger || waveTrigger)) {
       this.startX = this.footX;
@@ -210,7 +210,7 @@ class LegSystem extends LimbSystem {
     }
 
     if (this.stepProgress < 1) {
-      const stepRate = Math.min(0.50, 0.20 + speed * 0.042);
+      const stepRate = Math.min(0.88, (0.28 + speed * 0.06) * dt);
       this.stepProgress = Math.min(1, this.stepProgress + stepRate);
       const t = this.stepProgress * this.stepProgress * (3 - 2 * this.stepProgress);
       const lift = Math.sin(this.stepProgress * Math.PI) * (5 * this.scale);
@@ -234,6 +234,8 @@ class Centipede {
     this.bitePulse = 0;
     this.pulses = [];
     this.growthTimer = 0;
+    this._lastAppliedScale = -1;
+    this._lastAppliedTrunk = -1;
     this.spine = [];
     this.legs = [];
     this.antennae = [];
@@ -361,7 +363,7 @@ class Centipede {
     this.bitePulse = 1.0;
   }
 
-  update(mouseX, mouseY, time) {
+  update(mouseX, mouseY, time, dt = 1) {
     // Animate dynamic segment growth/shrink smoothly
     this.growthTimer++;
     if (this.trunkCount < this.targetTrunkCount && this.growthTimer % 3 === 0) {
@@ -371,13 +373,13 @@ class Centipede {
     }
 
     // Smooth scale transitions + brief bite swell
-    this.scale += (this.targetScale - this.scale) * 0.09;
-    this.bitePulse *= 0.85;
+    this.scale += (this.targetScale - this.scale) * Math.min(1, 0.1 * dt);
+    this.bitePulse *= Math.pow(0.85, dt);
     if (this.bitePulse < 0.01) this.bitePulse = 0;
 
     // Advance growth/command pulses from head to tail
     for (let i = this.pulses.length - 1; i >= 0; i--) {
-      this.pulses[i].pos += 0.6;
+      this.pulses[i].pos += 0.65 * dt;
       if (this.pulses[i].pos > this.spine.length + 3) {
         this.pulses.splice(i, 1);
       }
@@ -386,49 +388,56 @@ class Centipede {
     const activePulseScale =
       this.bitePulse * 0.13 + (this.pulses.length > 0 ? 0.05 : 0);
     const effectiveScale = this.scale * (1 + activePulseScale);
-
-    // Apply current effective scale across spine, legs, antennae, and tail
-    for (let i = 1; i < this.spine.length; i++) {
-      this.spine[i].size = this.spine[i].baseSize * effectiveScale;
-    }
     const totalTrunk = this.trunkCount;
-    for (const leg of this.legs) {
-      leg.applyScale(effectiveScale, totalTrunk);
-    }
-    for (const ant of this.antennae) {
-      for (const n of ant.nodes) n.size = n.baseSize * effectiveScale;
-    }
-    for (const fork of this.tailForks) {
-      for (const n of fork.nodes) n.size = n.baseSize * effectiveScale;
+
+    // Only rescale segments/legs when scale or trunk length actually changed
+    if (
+      Math.abs(effectiveScale - this._lastAppliedScale) > 0.0008 ||
+      totalTrunk !== this._lastAppliedTrunk
+    ) {
+      this._lastAppliedScale = effectiveScale;
+      this._lastAppliedTrunk = totalTrunk;
+      for (let i = 1; i < this.spine.length; i++) {
+        this.spine[i].size = this.spine[i].baseSize * effectiveScale;
+      }
+      for (const leg of this.legs) {
+        leg.applyScale(effectiveScale, totalTrunk);
+      }
+      for (const ant of this.antennae) {
+        for (const n of ant.nodes) n.size = n.baseSize * effectiveScale;
+      }
+      for (const fork of this.tailForks) {
+        for (const n of fork.nodes) n.size = n.baseSize * effectiveScale;
+      }
     }
 
     const head = this.spine[0];
     const dx = mouseX - head.x;
     const dy = mouseY - head.y;
     const dist = Math.hypot(dx, dy);
-    const maxRunSpeed = 7.4 * Math.max(0.85, effectiveScale);
+    const maxRunSpeed = 10.4 * Math.max(0.88, effectiveScale);
 
     if (dist > 5) {
       const targetAngle = Math.atan2(dy, dx);
       const diff = normalizeAngle(targetAngle - this.headAngle);
-      const maxTurn = 0.21;
+      const maxTurn = 0.44 * dt;
       this.headAngle = normalizeAngle(
-        this.headAngle + Math.max(-maxTurn, Math.min(maxTurn, diff * 0.28))
+        this.headAngle + Math.max(-maxTurn, Math.min(maxTurn, diff * 0.46))
       );
 
-      const desiredSpeed = Math.min(dist * 0.14, maxRunSpeed);
-      this.speed += (desiredSpeed - this.speed) * 0.24;
+      const desiredSpeed = Math.min(dist * 0.24, maxRunSpeed);
+      this.speed += (desiredSpeed - this.speed) * Math.min(1, 0.34 * dt);
 
       const speedRatio = Math.min(1, this.speed / maxRunSpeed);
-      this.crawlPhase += this.speed * 0.28;
+      this.crawlPhase += this.speed * 0.32 * dt;
 
       const headWeave = Math.sin(this.crawlPhase) * 0.08 * speedRatio;
       const moveAngle = this.headAngle + headWeave;
 
-      head.x += Math.cos(moveAngle) * this.speed;
-      head.y += Math.sin(moveAngle) * this.speed;
+      head.x += Math.cos(moveAngle) * this.speed * dt;
+      head.y += Math.sin(moveAngle) * this.speed * dt;
     } else {
-      this.speed *= 0.55;
+      this.speed *= Math.pow(0.55, dt);
     }
 
     const speedRatio = Math.min(1, this.speed / maxRunSpeed);
@@ -439,18 +448,18 @@ class Centipede {
       const seg = this.spine[i];
       const rawAngle = Math.atan2(seg.y - prev.y, seg.x - prev.x);
       const refAngle = prev.absAngle;
-      const maxBend = 0.36;
+      const maxBend = 0.45;
       let rel = normalizeAngle(rawAngle - refAngle);
       rel = Math.max(-maxBend, Math.min(maxBend, rel));
 
-      const wave = Math.sin(this.crawlPhase - i * 0.52) * 0.055 * speedRatio;
+      const wave = Math.sin(this.crawlPhase - i * 0.52) * 0.065 * speedRatio;
       seg.absAngle = normalizeAngle(refAngle + rel * 0.92 + wave);
       seg.x = prev.x + Math.cos(seg.absAngle) * seg.size;
       seg.y = prev.y + Math.sin(seg.absAngle) * seg.size;
     }
 
     for (const leg of this.legs) {
-      leg.update(this.speed, this.crawlPhase);
+      leg.update(this.speed, this.crawlPhase, dt);
     }
 
     for (const ant of this.antennae) {
@@ -509,68 +518,95 @@ class Centipede {
     ctx.save();
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    ctx.shadowColor = palette.glow;
-    ctx.shadowBlur = palette.glowBlur + this.bitePulse * 5 + (this.pulses.length > 0 ? 6 : 0);
 
-    // 1. Articulated centipede legs
-    for (const leg of this.legs) {
-      const isStepping = leg.stepProgress < 1;
-
-      ctx.strokeStyle = palette.limb;
-      ctx.lineWidth = (isStepping ? 1.55 : 1.35) * s;
+    // Lightweight GPU-friendly aura stroke (replaces expensive per-path shadowBlur)
+    if (palette.glowBlur > 0) {
+      ctx.save();
+      ctx.globalAlpha = 0.16 + this.bitePulse * 0.12 + (this.pulses.length > 0 ? 0.12 : 0);
+      ctx.strokeStyle = palette.spineRidge;
+      ctx.lineWidth = 14 * s;
       ctx.beginPath();
+      ctx.moveTo(this.spine[0].x, this.spine[0].y);
+      for (let i = 1; i < this.spine.length; i++) {
+        ctx.lineTo(this.spine[i].x, this.spine[i].y);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 1. Batched articulated centipede legs (4 GPU draw calls total instead of ~400)
+    ctx.strokeStyle = palette.limb;
+    ctx.lineWidth = 1.42 * s;
+    ctx.beginPath();
+    for (const leg of this.legs) {
       ctx.moveTo(leg.hip.x, leg.hip.y);
       for (const n of leg.nodes) {
         ctx.lineTo(n.x, n.y);
       }
-      ctx.stroke();
+    }
+    ctx.stroke();
 
-      ctx.fillStyle = palette.armorStroke;
+    const kneeR = 1.2 * s;
+    ctx.fillStyle = palette.armorStroke;
+    ctx.beginPath();
+    for (const leg of this.legs) {
       const knee = leg.nodes[1];
-      ctx.beginPath();
-      ctx.arc(knee.x, knee.y, 1.2 * s, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.moveTo(knee.x + kneeR, knee.y);
+      ctx.arc(knee.x, knee.y, kneeR, 0, Math.PI * 2);
+    }
+    ctx.fill();
 
+    ctx.strokeStyle = palette.accent;
+    ctx.lineWidth = 1.25 * s;
+    ctx.beginPath();
+    for (const leg of this.legs) {
       const tip = leg.nodes[leg.nodes.length - 1];
       const clawAngle = tip.absAngle - leg.side * 0.38;
-      ctx.strokeStyle = palette.accent;
-      ctx.lineWidth = 1.25 * s;
-      ctx.beginPath();
       ctx.moveTo(tip.x, tip.y);
       ctx.lineTo(
         tip.x + Math.cos(clawAngle) * 4.5 * s,
         tip.y + Math.sin(clawAngle) * 4.5 * s
       );
-      ctx.stroke();
+    }
+    ctx.stroke();
 
-      if (!isStepping) {
-        ctx.fillStyle = palette.accent;
-        ctx.beginPath();
-        ctx.arc(tip.x, tip.y, 1.0 * s, 0, Math.PI * 2);
-        ctx.fill();
+    const footR = 1.0 * s;
+    ctx.fillStyle = palette.accent;
+    ctx.beginPath();
+    for (const leg of this.legs) {
+      if (leg.stepProgress >= 1) {
+        const tip = leg.nodes[leg.nodes.length - 1];
+        ctx.moveTo(tip.x + footR, tip.y);
+        ctx.arc(tip.x, tip.y, footR, 0, Math.PI * 2);
       }
     }
+    ctx.fill();
 
     // 2. Trailing forked rear uropods
     const tailEnd = this.spine[this.spine.length - 1];
+    ctx.strokeStyle = palette.limb;
+    ctx.lineWidth = 1.8 * s;
+    ctx.beginPath();
     for (const fork of this.tailForks) {
-      ctx.strokeStyle = palette.limb;
-      ctx.lineWidth = 1.8 * s;
-      ctx.beginPath();
       ctx.moveTo(tailEnd.x, tailEnd.y);
       for (const n of fork.nodes) {
         ctx.lineTo(n.x, n.y);
       }
-      ctx.stroke();
-
-      const last = fork.nodes[fork.nodes.length - 1];
-      ctx.fillStyle = palette.accent;
-      ctx.beginPath();
-      ctx.arc(last.x, last.y, 1.5 * s, 0, Math.PI * 2);
-      ctx.fill();
     }
+    ctx.stroke();
+
+    const uropodR = 1.5 * s;
+    ctx.fillStyle = palette.accent;
+    ctx.beginPath();
+    for (const fork of this.tailForks) {
+      const last = fork.nodes[fork.nodes.length - 1];
+      ctx.moveTo(last.x + uropodR, last.y);
+      ctx.arc(last.x, last.y, uropodR, 0, Math.PI * 2);
+    }
+    ctx.fill();
 
     // 3. Overlapping chitin carapace tergite plates
+    const ridgeSegments = [];
     for (let i = this.spine.length - 1; i >= 1; i--) {
       const seg = this.spine[i];
       const prev = this.spine[i - 1];
@@ -587,27 +623,49 @@ class Centipede {
       const fy = midY + Math.sin(forward) * halfL;
       const bx = midX - Math.cos(forward) * halfL;
       const by = midY - Math.sin(forward) * halfL;
+      const px = Math.cos(perp);
+      const py = Math.sin(perp);
 
       ctx.fillStyle = palette.armorFill;
       ctx.strokeStyle = pulse > 0.35 ? palette.pulse : palette.armorStroke;
       ctx.lineWidth = (1.2 + pulse * 0.9) * s;
 
       ctx.beginPath();
-      ctx.moveTo(fx + Math.cos(perp) * (w * 0.72), fy + Math.sin(perp) * (w * 0.72));
-      ctx.lineTo(midX + Math.cos(perp) * w, midY + Math.sin(perp) * w);
-      ctx.lineTo(bx + Math.cos(perp) * (w * 0.78), by + Math.sin(perp) * (w * 0.78));
-      ctx.lineTo(bx - Math.cos(perp) * (w * 0.78), by - Math.sin(perp) * (w * 0.78));
-      ctx.lineTo(midX - Math.cos(perp) * w, midY - Math.sin(perp) * w);
-      ctx.lineTo(fx - Math.cos(perp) * (w * 0.72), fy - Math.sin(perp) * (w * 0.72));
+      ctx.moveTo(fx + px * (w * 0.72), fy + py * (w * 0.72));
+      ctx.lineTo(midX + px * w, midY + py * w);
+      ctx.lineTo(bx + px * (w * 0.78), by + py * (w * 0.78));
+      ctx.lineTo(bx - px * (w * 0.78), by - py * (w * 0.78));
+      ctx.lineTo(midX - px * w, midY - py * w);
+      ctx.lineTo(fx - px * (w * 0.72), fy - py * (w * 0.72));
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
 
-      ctx.strokeStyle = pulse > 0.35 ? palette.accent : palette.spineRidge;
-      ctx.lineWidth = (1.4 + pulse * 1.1) * s;
+      ridgeSegments.push({ fx, fy, bx, by, pulse });
+    }
+
+    // Batch non-pulsing dorsal ridges into one stroke
+    ctx.strokeStyle = palette.spineRidge;
+    ctx.lineWidth = 1.4 * s;
+    ctx.beginPath();
+    for (const r of ridgeSegments) {
+      if (r.pulse <= 0.35) {
+        ctx.moveTo(r.fx, r.fy);
+        ctx.lineTo(r.bx, r.by);
+      }
+    }
+    ctx.stroke();
+
+    if (this.pulses.length > 0) {
+      ctx.strokeStyle = palette.accent;
+      ctx.lineWidth = 2.4 * s;
       ctx.beginPath();
-      ctx.moveTo(fx, fy);
-      ctx.lineTo(bx, by);
+      for (const r of ridgeSegments) {
+        if (r.pulse > 0.35) {
+          ctx.moveTo(r.fx, r.fy);
+          ctx.lineTo(r.bx, r.by);
+        }
+      }
       ctx.stroke();
     }
 
@@ -732,7 +790,7 @@ export default function ScorpionCursor({
     creatureRef.current = creature;
 
     const resize = () => {
-      const dpr = window.devicePixelRatio || 1;
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       width = window.innerWidth;
       height = window.innerHeight;
       canvas.width = Math.floor(width * dpr);
@@ -766,11 +824,14 @@ export default function ScorpionCursor({
     window.addEventListener('touchmove', handleTouchMove, { passive: true });
 
     let animId = 0;
+    let lastTime = 0;
     const render = (time) => {
+      const dt = lastTime ? Math.min(2.2, Math.max(0.25, (time - lastTime) / 16.667)) : 1;
+      lastTime = time;
       if (!document.hidden) {
         ctx.clearRect(0, 0, width, height);
         const palette = THEME_PALETTES[themeIdRef.current] || THEME_PALETTES.darkBlack;
-        creature.update(mouse.x, mouse.y, time);
+        creature.update(mouse.x, mouse.y, time, dt);
         creature.draw(ctx, palette);
       }
       animId = requestAnimationFrame(render);
@@ -794,6 +855,7 @@ export default function ScorpionCursor({
     <canvas
       ref={canvasRef}
       aria-hidden="true"
+      style={{ willChange: 'transform' }}
       className="fixed inset-0 pointer-events-none z-[45]"
     />
   );
