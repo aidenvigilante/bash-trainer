@@ -91,15 +91,18 @@ export default function App() {
     }
   }, [currentUser?.login, currentDistroId]);
 
-  // Auto-save on change
+  // Auto-save on change and sync unlocked status to React state
   useEffect(() => {
     if (currentUser) {
-      authService.saveDistroProgress(currentUser.login, currentDistroId, {
+      const updatedUser = authService.saveDistroProgress(currentUser.login, currentDistroId, {
         currentStageId,
         completedStages,
         fsData: fs.toJSON(),
         history
       });
+      if (updatedUser && updatedUser.unlockedDistros?.length !== currentUser.unlockedDistros?.length) {
+        setCurrentUser(updatedUser);
+      }
     }
   }, [currentUser, currentDistroId, currentStageId, completedStages, fs, history]);
 

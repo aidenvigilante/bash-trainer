@@ -107,7 +107,9 @@ export const authService = {
       }
 
       localStorage.setItem(USERS_KEY, JSON.stringify(users));
+      return users[login];
     }
+    return null;
   },
 
   getDistroProgress(login, distroId) {
