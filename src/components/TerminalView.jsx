@@ -28,7 +28,10 @@ export default function TerminalView({
   };
 
   const handleKeyDown = (e) => {
-    sound.playKeypress();
+    const isModifierRepeat = e.repeat && ['Shift', 'Control', 'Alt', 'Meta', 'CapsLock'].includes(e.key);
+    if (!isModifierRepeat) {
+      sound.playKeypress(e.key);
+    }
     
     if (e.key === 'Enter') {
       e.preventDefault();
