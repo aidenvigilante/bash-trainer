@@ -415,14 +415,15 @@ class Centipede {
     const dx = targetX - head.x;
     const dy = targetY - head.y;
     const dist = Math.hypot(dx, dy);
-    const maxRunSpeed = (isAutonomous ? 7.2 : 10.4) * Math.max(0.88, effectiveScale);
+    // Auto mode is calm, creeping and predatory (~2.5px/frame), while cursor tracking remains brisk
+    const maxRunSpeed = (isAutonomous ? 2.5 : 10.4) * Math.max(0.88, effectiveScale);
 
-    if (dist > (isAutonomous ? 15 : 5)) {
+    if (dist > (isAutonomous ? 12 : 5)) {
       let targetAngle = Math.atan2(dy, dx);
 
       // Boundary steering in autonomous mode: turn inward if close to edges
       if (isAutonomous && screenWidth > 0 && screenHeight > 0) {
-        const edgePad = 60;
+        const edgePad = 65;
         if (head.x < edgePad && Math.cos(targetAngle) < 0) {
           targetAngle = 0; // steer right
         } else if (head.x > screenWidth - edgePad && Math.cos(targetAngle) > 0) {
@@ -436,18 +437,18 @@ class Centipede {
       }
 
       const diff = normalizeAngle(targetAngle - this.headAngle);
-      const turnRate = (isAutonomous ? 0.30 : 0.44) * dt;
+      const turnRate = (isAutonomous ? 0.18 : 0.44) * dt;
       this.headAngle = normalizeAngle(
-        this.headAngle + Math.max(-turnRate, Math.min(turnRate, diff * (isAutonomous ? 0.38 : 0.46)))
+        this.headAngle + Math.max(-turnRate, Math.min(turnRate, diff * (isAutonomous ? 0.25 : 0.46)))
       );
 
-      const desiredSpeed = Math.min(dist * (isAutonomous ? 0.18 : 0.24), maxRunSpeed);
-      this.speed += (desiredSpeed - this.speed) * Math.min(1, 0.34 * dt);
+      const desiredSpeed = Math.min(dist * (isAutonomous ? 0.06 : 0.24), maxRunSpeed);
+      this.speed += (desiredSpeed - this.speed) * Math.min(1, (isAutonomous ? 0.16 : 0.34) * dt);
 
       const speedRatio = Math.min(1, this.speed / maxRunSpeed);
-      this.crawlPhase += this.speed * 0.32 * dt;
+      this.crawlPhase += this.speed * (isAutonomous ? 0.45 : 0.32) * dt;
 
-      const headWeave = Math.sin(this.crawlPhase) * (isAutonomous ? 0.10 : 0.08) * speedRatio;
+      const headWeave = Math.sin(this.crawlPhase) * (isAutonomous ? 0.08 : 0.08) * speedRatio;
       const moveAngle = this.headAngle + headWeave;
 
       head.x += Math.cos(moveAngle) * this.speed * dt;
@@ -935,24 +936,24 @@ export default function ScorpionCursor({
               const nextPt = pickAutonomousTarget(head.x, head.y);
               wanderState.x = nextPt.x;
               wanderState.y = nextPt.y;
-              wanderState.nextActionTime = time + 3000 + Math.random() * 3200;
+              wanderState.nextActionTime = time + 4500 + Math.random() * 3500;
             }
             targetX = head.x;
             targetY = head.y;
           } else {
             // 'crawl'
-            if (distToWander < 42 || time > wanderState.nextActionTime) {
-              if (Math.random() < 0.22) {
-                // Brief scenting pause
+            if (distToWander < 30 || time > wanderState.nextActionTime) {
+              if (Math.random() < 0.32) {
+                // Calm scenting pause
                 wanderState.mode = 'pause';
-                wanderState.nextActionTime = time + 650 + Math.random() * 750;
+                wanderState.nextActionTime = time + 1100 + Math.random() * 1100;
                 targetX = head.x;
                 targetY = head.y;
               } else {
                 const nextPt = pickAutonomousTarget(head.x, head.y);
                 wanderState.x = nextPt.x;
                 wanderState.y = nextPt.y;
-                wanderState.nextActionTime = time + 3000 + Math.random() * 3200;
+                wanderState.nextActionTime = time + 4500 + Math.random() * 3500;
                 targetX = wanderState.x;
                 targetY = wanderState.y;
               }
