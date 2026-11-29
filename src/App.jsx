@@ -12,7 +12,9 @@ import {
   ChevronDown,
   Sparkles,
   HelpCircle,
-  Snowflake
+  Snowflake,
+  Compass,
+  MousePointer
 } from 'lucide-react';
 import SidebarTasks from './components/SidebarTasks';
 import TerminalView from './components/TerminalView';
@@ -76,6 +78,14 @@ export default function App() {
       return true;
     }
   });
+  const [mukadeFollowCursor, setMukadeFollowCursor] = useState(() => {
+    try {
+      const saved = localStorage.getItem('bash_trainer_mukade_follow');
+      return saved === 'true'; // Default false: Mukade wanders autonomously on its own
+    } catch {
+      return false;
+    }
+  });
   const [mukadeBonusGrowth, setMukadeBonusGrowth] = useState(0);
   const [mukadePulse, setMukadePulse] = useState(null);
   const mukadePlowRef = useRef({ active: false, speed: 0, bite: 0, vx: 0, vy: 0, points: [] });
@@ -84,6 +94,13 @@ export default function App() {
     setShowScorpionCursor(nextVal);
     try {
       localStorage.setItem('bash_trainer_scorpion_cursor', String(nextVal));
+    } catch {}
+  };
+
+  const updateMukadeFollow = (nextVal) => {
+    setMukadeFollowCursor(nextVal);
+    try {
+      localStorage.setItem('bash_trainer_mukade_follow', String(nextVal));
     } catch {}
   };
 
@@ -164,7 +181,20 @@ export default function App() {
       if (result.scorpionAction === 'status') {
         const progressExtra = Math.min(20, completedStages.length) + Math.floor(Math.max(0, completedStages.length - 20) / 3);
         const totalSegs = Math.min(48, 12 + progressExtra + mukadeBonusGrowth);
-        outputText = `Mukade hozir: ${showScorpionCursor ? "yoqilgan (ON)" : "o'chirilgan (OFF)"} | Uzunligi: ${totalSegs} ta bo'g'im (${totalSegs * 2} ta oyoq) | Buyruqlar: mukade [on|off|grow|reset]`;
+        const modeStr = mukadeFollowCursor ? "Kursor ortidan yurish (Kursor)" : "O'zi erkin kezish (Avto)";
+        outputText = `Mukade hozir: ${showScorpionCursor ? "yoqilgan (ON)" : "o'chirilgan (OFF)"} | Rejim: ${modeStr} | Uzunligi: ${totalSegs} ta bo'g'im (${totalSegs * 2} ta oyoq) | Buyruqlar: mukade [on|off|auto|follow|grow|reset]`;
+      } else if (result.scorpionAction === 'auto') {
+        updateScorpionCursor(true);
+        updateMukadeFollow(false);
+        outputText = "Mukade avtonom rejimga o'tdi: u ekranda o'zi erkin kezib yuradi va qorlarni tozalaydi! (Kursorga qaytarish uchun: mukade follow yoki yuqoridagi tugma)";
+      } else if (result.scorpionAction === 'follow') {
+        updateScorpionCursor(true);
+        updateMukadeFollow(true);
+        outputText = "Mukade kursor rejimiga o'tdi: u sichqoncha kursori ortidan yuradi! (O'zi yurishi uchun: mukade auto yoki yuqoridagi tugma)";
+      } else if (result.scorpionAction === 'toggleMode') {
+        const nextMode = !mukadeFollowCursor;
+        updateMukadeFollow(nextMode);
+        outputText = `Mukade rejimi o'zgartirildi: ${nextMode ? "Kursor ortidan yurish" : "O'zi erkin yurish (Avto)"}`;
       } else if (result.scorpionAction === 'grow') {
         updateScorpionCursor(true);
         const nextBonus = Math.min(16, mukadeBonusGrowth + 2);
@@ -178,7 +208,7 @@ export default function App() {
       } else {
         const nextVal = result.scorpionAction === 'on' ? true : result.scorpionAction === 'off' ? false : !showScorpionCursor;
         updateScorpionCursor(nextVal);
-        outputText = `Tokyo Ghoul Centipede (Mukade) ${nextVal ? "yoqildi!" : "o'chirildi!"} (Buyruqlar: mukade on | off | grow | reset)`;
+        outputText = `Tokyo Ghoul Centipede (Mukade) ${nextVal ? "yoqildi!" : "o'chirildi!"} (Buyruqlar: mukade on | off | auto | follow | grow | reset)`;
       }
     }
 
@@ -307,6 +337,7 @@ export default function App() {
         bonusGrowth={mukadeBonusGrowth}
         pulseSignal={mukadePulse}
         plowRef={mukadePlowRef}
+        followCursor={mukadeFollowCursor}
       />
       {!currentUser && (
         <AuthModal onLoginSuccess={(user) => {
@@ -435,26 +466,57 @@ export default function App() {
             <span className="hidden md:inline">Qor</span>
           </button>
 
-          {/* Tokyo Ghoul Centipede (Mukade) Cursor Toggle */}
-          <button
-            onClick={() => updateScorpionCursor(!showScorpionCursor)}
-            title={showScorpionCursor ? "Mukade kursorini o'chirish (yoki terminalda: mukade off)" : "Mukade kursorini yoqish (yoki terminalda: mukade on)"}
-            className={`flex items-center gap-1.5 px-2 py-1 rounded-lg border text-xs transition-all ${
-              showScorpionCursor
-                ? `${theme.accentBorder} ${theme.bgCard} ${theme.accent} font-bold shadow-sm`
-                : `${theme.border} ${theme.bgCard} ${theme.textDim} opacity-75 hover:opacity-100`
-            }`}
-          >
-            <svg viewBox="0 0 24 24" className="w-3.5 h-3.5 text-red-500" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M12 4v16" />
-              <path d="M9 4l-2-2M15 4l2-2" />
-              <path d="M8 7H5l-1 2M16 7h3l1 2" />
-              <path d="M8 11H5l-1 2M16 11h3l1 2" />
-              <path d="M8 15H5l-1 2M16 15h3l1 2" />
-              <path d="M10 19l-2 3M14 19l2 3" />
-            </svg>
-            <span className="hidden md:inline">Mukade</span>
-          </button>
+          {/* Tokyo Ghoul Centipede (Mukade) Controls */}
+          <div className="flex items-center rounded-lg border border-red-500/30 bg-black/20 p-0.5 shadow-sm">
+            <button
+              onClick={() => updateScorpionCursor(!showScorpionCursor)}
+              title={showScorpionCursor ? "Mukade kursorini o'chirish (yoki terminalda: mukade off)" : "Mukade kursorini yoqish (yoki terminalda: mukade on)"}
+              className={`flex items-center gap-1.5 px-2 py-1 rounded-md text-xs transition-all ${
+                showScorpionCursor
+                  ? `${theme.accentBorder} ${theme.bgCard} ${theme.accent} font-bold shadow-sm`
+                  : `${theme.textDim} opacity-75 hover:opacity-100`
+              }`}
+            >
+              <svg viewBox="0 0 24 24" className="w-3.5 h-3.5 text-red-500" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 4v16" />
+                <path d="M9 4l-2-2M15 4l2-2" />
+                <path d="M8 7H5l-1 2M16 7h3l1 2" />
+                <path d="M8 11H5l-1 2M16 11h3l1 2" />
+                <path d="M8 15H5l-1 2M16 15h3l1 2" />
+                <path d="M10 19l-2 3M14 19l2 3" />
+              </svg>
+              <span className="hidden sm:inline">Mukade</span>
+            </button>
+
+            {/* Mode Toggle Button: Avto (o'zi yuradi) vs Kursor (kursor ortidan yuradi) */}
+            {showScorpionCursor && (
+              <button
+                onClick={() => updateMukadeFollow(!mukadeFollowCursor)}
+                title={
+                  mukadeFollowCursor
+                    ? "Hozir: Kursor ortidan yuradi. Mukade o'zi erkin kezishi uchun bosing! (terminal: mukade auto)"
+                    : "Hozir: O'zi erkin kezmoqda. Kursor ortidan yurishi uchun bosing! (terminal: mukade follow)"
+                }
+                className={`flex items-center gap-1 px-2 py-1 ml-0.5 rounded-md text-xs transition-all font-semibold ${
+                  mukadeFollowCursor
+                    ? "bg-amber-500/20 text-amber-300 border border-amber-500/40 hover:bg-amber-500/30"
+                    : "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30"
+                }`}
+              >
+                {mukadeFollowCursor ? (
+                  <>
+                    <MousePointer className="w-3 h-3 text-amber-400" />
+                    <span>Kursor</span>
+                  </>
+                ) : (
+                  <>
+                    <Compass className="w-3 h-3 text-emerald-400 animate-pulse" />
+                    <span>Avto</span>
+                  </>
+                )}
+              </button>
+            )}
+          </div>
 
           {/* Guide Tutorial */}
           <button

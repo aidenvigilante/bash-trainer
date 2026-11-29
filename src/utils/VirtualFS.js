@@ -790,6 +790,27 @@ Nmap done: 1 IP address scanned in 0.18 seconds`,
             success: true
           };
         }
+        if (sub === "auto" || sub === "avto" || sub === "wander" || sub === "erkin") {
+          return {
+            output: "Mukade avtonom rejimga o'tdi: u ekranda o'zi erkin kezadi va qorlarni tozalaydi!",
+            scorpionAction: "auto",
+            success: true
+          };
+        }
+        if (sub === "follow" || sub === "kursor" || sub === "cursor") {
+          return {
+            output: "Mukade kursor ortidan yurish rejimiga o'tdi: u sichqoncha kursorini kuzatadi!",
+            scorpionAction: "follow",
+            success: true
+          };
+        }
+        if (sub === "mode" || sub === "rejim") {
+          return {
+            output: "",
+            scorpionAction: "toggleMode",
+            success: true
+          };
+        }
         if (sub === "grow" || sub === "feed" || sub === "+" || sub === "eat") {
           return {
             output: "",
@@ -823,7 +844,7 @@ Nmap done: 1 IP address scanned in 0.18 seconds`,
 
       case "help":
         return {
-          output: "Tuxedo OS terminal buyruqlari: pwd, ls, cd, mkdir, touch, cat, cp, mv, rm, echo, whoami, date, clear, head, tail, grep, wc, sort, find, chmod, ps, kill, free, df, uptime, tar, ping, curl, env, export, uname\nQo'shimcha: fastfetch, htop, mukade (on/off/grow/reset/status), qor (on/off)\nBarcha 45 ta topshiriqni bajaring!",
+          output: "Tuxedo OS terminal buyruqlari: pwd, ls, cd, mkdir, touch, cat, cp, mv, rm, echo, whoami, date, clear, head, tail, grep, wc, sort, find, chmod, ps, kill, free, df, uptime, tar, ping, curl, env, export, uname\nQo'shimcha: fastfetch, htop, mukade (on/off/auto/follow/mode/grow/reset/status), qor (on/off)\nBarcha 45 ta topshiriqni bajaring!",
           success: true
         };
 

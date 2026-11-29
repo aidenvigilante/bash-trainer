@@ -363,7 +363,7 @@ class Centipede {
     this.bitePulse = 1.0;
   }
 
-  update(mouseX, mouseY, time, dt = 1) {
+  update(targetX, targetY, time, dt = 1, isAutonomous = false, screenWidth = 0, screenHeight = 0) {
     // Animate dynamic segment growth/shrink smoothly
     this.growthTimer++;
     if (this.trunkCount < this.targetTrunkCount && this.growthTimer % 3 === 0) {
@@ -412,30 +412,51 @@ class Centipede {
     }
 
     const head = this.spine[0];
-    const dx = mouseX - head.x;
-    const dy = mouseY - head.y;
+    const dx = targetX - head.x;
+    const dy = targetY - head.y;
     const dist = Math.hypot(dx, dy);
-    const maxRunSpeed = 10.4 * Math.max(0.88, effectiveScale);
+    const maxRunSpeed = (isAutonomous ? 7.2 : 10.4) * Math.max(0.88, effectiveScale);
 
-    if (dist > 5) {
-      const targetAngle = Math.atan2(dy, dx);
+    if (dist > (isAutonomous ? 15 : 5)) {
+      let targetAngle = Math.atan2(dy, dx);
+
+      // Boundary steering in autonomous mode: turn inward if close to edges
+      if (isAutonomous && screenWidth > 0 && screenHeight > 0) {
+        const edgePad = 60;
+        if (head.x < edgePad && Math.cos(targetAngle) < 0) {
+          targetAngle = 0; // steer right
+        } else if (head.x > screenWidth - edgePad && Math.cos(targetAngle) > 0) {
+          targetAngle = Math.PI; // steer left
+        }
+        if (head.y < edgePad && Math.sin(targetAngle) < 0) {
+          targetAngle = Math.PI * 0.5; // steer down
+        } else if (head.y > screenHeight - edgePad && Math.sin(targetAngle) > 0) {
+          targetAngle = -Math.PI * 0.5; // steer up
+        }
+      }
+
       const diff = normalizeAngle(targetAngle - this.headAngle);
-      const maxTurn = 0.44 * dt;
+      const turnRate = (isAutonomous ? 0.30 : 0.44) * dt;
       this.headAngle = normalizeAngle(
-        this.headAngle + Math.max(-maxTurn, Math.min(maxTurn, diff * 0.46))
+        this.headAngle + Math.max(-turnRate, Math.min(turnRate, diff * (isAutonomous ? 0.38 : 0.46)))
       );
 
-      const desiredSpeed = Math.min(dist * 0.24, maxRunSpeed);
+      const desiredSpeed = Math.min(dist * (isAutonomous ? 0.18 : 0.24), maxRunSpeed);
       this.speed += (desiredSpeed - this.speed) * Math.min(1, 0.34 * dt);
 
       const speedRatio = Math.min(1, this.speed / maxRunSpeed);
       this.crawlPhase += this.speed * 0.32 * dt;
 
-      const headWeave = Math.sin(this.crawlPhase) * 0.08 * speedRatio;
+      const headWeave = Math.sin(this.crawlPhase) * (isAutonomous ? 0.10 : 0.08) * speedRatio;
       const moveAngle = this.headAngle + headWeave;
 
       head.x += Math.cos(moveAngle) * this.speed * dt;
       head.y += Math.sin(moveAngle) * this.speed * dt;
+
+      if (isAutonomous && screenWidth > 0 && screenHeight > 0) {
+        head.x = Math.max(25, Math.min(screenWidth - 25, head.x));
+        head.y = Math.max(25, Math.min(screenHeight - 25, head.y));
+      }
     } else {
       this.speed *= Math.pow(0.55, dt);
     }
@@ -739,12 +760,18 @@ export default function ScorpionCursor({
   bonusGrowth = 0,
   pulseSignal = null,
   plowRef = null,
+  followCursor = false,
 }) {
   const canvasRef = useRef(null);
   const creatureRef = useRef(null);
   const themeIdRef = useRef(themeId);
   const plowRefRef = useRef(plowRef);
+  const followCursorRef = useRef(followCursor);
   const targetStatsRef = useRef({ trunkCount: 14, scale: 0.82 });
+
+  useEffect(() => {
+    followCursorRef.current = followCursor;
+  }, [followCursor]);
 
   useEffect(() => {
     plowRefRef.current = plowRef;
@@ -795,6 +822,54 @@ export default function ScorpionCursor({
     const creature = new Centipede(width * 0.35, height * 0.45, trunkCount, scale);
     creatureRef.current = creature;
 
+    const wanderState = {
+      x: width * 0.5,
+      y: height * 0.45,
+      mode: 'crawl', // 'crawl' | 'pause'
+      nextActionTime: 0,
+    };
+
+    const pickAutonomousTarget = (curHeadX, curHeadY) => {
+      const margin = 60;
+      const chooseLedge = Math.random() < 0.45;
+
+      if (chooseLedge && typeof document !== 'undefined') {
+        const ledgeEls = document.querySelectorAll('[data-snow-ledge]');
+        if (ledgeEls.length > 0 && Math.random() < 0.65) {
+          const el = ledgeEls[Math.floor(Math.random() * ledgeEls.length)];
+          const rect = el.getBoundingClientRect();
+          if (rect.width > 50 && rect.height > 5 && rect.bottom > 50 && rect.top < height - 30) {
+            const mode = el.getAttribute('data-snow-ledge');
+            const targetY = mode === 'top' ? rect.top : rect.bottom;
+            const targetX = rect.left + 25 + Math.random() * Math.max(20, rect.width - 50);
+            return {
+              x: Math.max(margin, Math.min(width - margin, targetX)),
+              y: Math.max(margin, Math.min(height - margin, targetY)),
+            };
+          }
+        }
+        // Bottom snowbank area
+        return {
+          x: margin + Math.random() * (width - margin * 2),
+          y: height - 16 - Math.random() * 15,
+        };
+      }
+
+      // Open screen wandering across different quadrants
+      let targetX = margin + Math.random() * (width - margin * 2);
+      let targetY = margin + Math.random() * (height - margin * 2);
+
+      if (Math.hypot(targetX - curHeadX, targetY - curHeadY) < 140) {
+        targetX = width - targetX;
+        targetY = height - targetY;
+      }
+
+      return {
+        x: Math.max(margin, Math.min(width - margin, targetX)),
+        y: Math.max(margin, Math.min(height - margin, targetY)),
+      };
+    };
+
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       width = window.innerWidth;
@@ -813,8 +888,15 @@ export default function ScorpionCursor({
       mouse.y = e.clientY;
     };
 
-    const handleMouseDown = () => {
+    const handleMouseDown = (e) => {
       creature.triggerBite();
+      if (!followCursorRef.current && e && typeof e.clientX === 'number') {
+        // In autonomous mode, Mukade turns towards click with curiosity
+        wanderState.mode = 'crawl';
+        wanderState.x = e.clientX;
+        wanderState.y = e.clientY;
+        wanderState.nextActionTime = performance.now() + 2600;
+      }
     };
 
     const handleTouchMove = (e) => {
@@ -838,7 +920,50 @@ export default function ScorpionCursor({
       if (!document.hidden) {
         ctx.clearRect(0, 0, width, height);
         const palette = THEME_PALETTES[themeIdRef.current] || THEME_PALETTES.darkBlack;
-        creature.update(mouse.x, mouse.y, time, dt);
+
+        const isAutonomous = !followCursorRef.current;
+        let targetX = mouse.x;
+        let targetY = mouse.y;
+
+        if (isAutonomous) {
+          const head = creature.spine[0];
+          const distToWander = Math.hypot(head.x - wanderState.x, head.y - wanderState.y);
+
+          if (wanderState.mode === 'pause') {
+            if (time > wanderState.nextActionTime) {
+              wanderState.mode = 'crawl';
+              const nextPt = pickAutonomousTarget(head.x, head.y);
+              wanderState.x = nextPt.x;
+              wanderState.y = nextPt.y;
+              wanderState.nextActionTime = time + 3000 + Math.random() * 3200;
+            }
+            targetX = head.x;
+            targetY = head.y;
+          } else {
+            // 'crawl'
+            if (distToWander < 42 || time > wanderState.nextActionTime) {
+              if (Math.random() < 0.22) {
+                // Brief scenting pause
+                wanderState.mode = 'pause';
+                wanderState.nextActionTime = time + 650 + Math.random() * 750;
+                targetX = head.x;
+                targetY = head.y;
+              } else {
+                const nextPt = pickAutonomousTarget(head.x, head.y);
+                wanderState.x = nextPt.x;
+                wanderState.y = nextPt.y;
+                wanderState.nextActionTime = time + 3000 + Math.random() * 3200;
+                targetX = wanderState.x;
+                targetY = wanderState.y;
+              }
+            } else {
+              targetX = wanderState.x;
+              targetY = wanderState.y;
+            }
+          }
+        }
+
+        creature.update(targetX, targetY, time, dt, isAutonomous, width, height);
         creature.draw(ctx, palette);
 
         const plow = plowContainer?.current;
