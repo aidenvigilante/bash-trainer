@@ -762,19 +762,13 @@ export default function ScorpionCursor({
   pulseSignal = null,
   plowRef = null,
   followCursor = false,
-  frozen = false,
 }) {
   const canvasRef = useRef(null);
   const creatureRef = useRef(null);
   const themeIdRef = useRef(themeId);
   const plowRefRef = useRef(plowRef);
   const followCursorRef = useRef(followCursor);
-  const frozenRef = useRef(frozen);
   const targetStatsRef = useRef({ trunkCount: 14, scale: 0.82 });
-
-  useEffect(() => {
-    frozenRef.current = frozen;
-  }, [frozen]);
 
   useEffect(() => {
     followCursorRef.current = followCursor;
@@ -920,15 +914,8 @@ export default function ScorpionCursor({
 
     let animId = 0;
     let lastTime = 0;
-    let renderedFrozen = false;
     const plowContainer = plowRefRef.current;
     const render = (time) => {
-      if (frozenRef.current && renderedFrozen) {
-        lastTime = time;
-        animId = requestAnimationFrame(render);
-        return;
-      }
-      if (frozenRef.current) renderedFrozen = true;
       const dt = lastTime ? Math.min(2.2, Math.max(0.25, (time - lastTime) / 16.667)) : 1;
       lastTime = time;
       if (!document.hidden) {

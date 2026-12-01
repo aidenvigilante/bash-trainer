@@ -23,7 +23,6 @@ import AuthModal from './components/AuthModal';
 import OnboardingTutorial from './components/OnboardingTutorial';
 import ScorpionCursor from './components/ScorpionCursor';
 import SnowEffect from './components/SnowEffect';
-import NeonIceIntro from './components/NeonIceIntro';
 import { distros, generateDistroStages } from './data/distroData';
 import { cheatSheetData } from './data/trainerData';
 import { themes } from './data/themes';
@@ -89,8 +88,6 @@ export default function App() {
   });
   const [mukadeBonusGrowth, setMukadeBonusGrowth] = useState(0);
   const [mukadePulse, setMukadePulse] = useState(null);
-  const [showIceIntro, setShowIceIntro] = useState(true);
-  const [isScreenFrozen, setIsScreenFrozen] = useState(true);
   const mukadePlowRef = useRef({ active: false, speed: 0, bite: 0, vx: 0, vy: 0, points: [] });
 
   const updateScorpionCursor = (nextVal) => {
@@ -332,13 +329,7 @@ export default function App() {
 
   return (
     <div className={`flex flex-col h-screen w-screen ${theme.bg} ${theme.textMain} font-mono select-none overflow-hidden transition-colors duration-300`}>
-      {showIceIntro && (
-        <NeonIceIntro
-          onShatterStart={() => setIsScreenFrozen(false)}
-          onComplete={() => setShowIceIntro(false)}
-        />
-      )}
-      <SnowEffect enabled={showSnow} themeId={currentThemeId} mukadePlowRef={mukadePlowRef} frozen={isScreenFrozen} />
+      <SnowEffect enabled={showSnow} themeId={currentThemeId} mukadePlowRef={mukadePlowRef} />
       <ScorpionCursor
         enabled={showScorpionCursor}
         themeId={currentThemeId}
@@ -347,7 +338,6 @@ export default function App() {
         pulseSignal={mukadePulse}
         plowRef={mukadePlowRef}
         followCursor={mukadeFollowCursor}
-        frozen={isScreenFrozen}
       />
       {!currentUser && (
         <AuthModal onLoginSuccess={(user) => {
