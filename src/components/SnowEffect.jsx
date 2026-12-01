@@ -82,10 +82,15 @@ function resizeSurface(surface, nextStartX, nextSpanWidth, nextBaseY, nextMaxH) 
   surface.maxH = nextMaxH;
 }
 
-export default function SnowEffect({ enabled, themeId, mukadePlowRef = null }) {
+export default function SnowEffect({ enabled, themeId, mukadePlowRef = null, frozen = false }) {
   const canvasRef = useRef(null);
   const themeIdRef = useRef(themeId);
   const plowRefRef = useRef(mukadePlowRef);
+  const frozenRef = useRef(frozen);
+
+  useEffect(() => {
+    frozenRef.current = frozen;
+  }, [frozen]);
 
   useEffect(() => {
     themeIdRef.current = themeId;
@@ -429,8 +434,15 @@ export default function SnowEffect({ enabled, themeId, mukadePlowRef = null }) {
 
     let animId = 0;
     let lastTime = 0;
+    let renderedFrozen = false;
 
     const render = (time) => {
+      if (frozenRef.current && renderedFrozen) {
+        lastTime = time;
+        animId = requestAnimationFrame(render);
+        return;
+      }
+      if (frozenRef.current) renderedFrozen = true;
       const dt = lastTime ? Math.min(2.2, Math.max(0.25, (time - lastTime) / 16.667)) : 1;
       lastTime = time;
 
